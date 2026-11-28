@@ -1914,9 +1914,11 @@ def heartbeat(request):
         # Suppresses cache failure to permit client response.
         pass
 
+    # Returns HTTP 200 OK indicating successful session renewal.
     return Response({"status": "alive"}, status=200)
 
 # verified
+# Restricts session teardown endpoint strictly to HTTP POST method.
 @api_view(["POST"])
 def logout(request):
     """
