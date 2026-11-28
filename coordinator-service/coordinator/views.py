@@ -115,7 +115,9 @@ _sess = None
 _lock = threading.Lock()
 
 # verified
+# Provides thread-safe lazy singleton accessor for the shared HTTP connection pool.
 def _get_sess():
+    # References module-level shared session singleton.
     global _sess
     if _sess is None:
         with _lock:
