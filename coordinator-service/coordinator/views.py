@@ -436,7 +436,9 @@ def transaction_stream(request, transaction_id):
                     # Returns immediately to close terminal stream connection.
                     return
 
+            # Captures starting monotonic timestamp for stream timeout enforcement.
             start_time = time.monotonic()
+            # Caps maximum event stream duration at 30 seconds to prevent lingering sockets.
             max_duration = 30.0
             last_db_check = start_time
 
