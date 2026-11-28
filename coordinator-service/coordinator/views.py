@@ -405,11 +405,13 @@ def transaction_stream(request, transaction_id):
         pubsub = None
         # Protects Redis client connection and stream lifecycle with try-finally.
         try:
+            # Creates Redis client configured with string decoding and 2.0s connect timeout.
             redis_client = redis.Redis.from_url(
                 broker_url,
                 decode_responses=True,
                 socket_connect_timeout=2.0,
             )
+            # Creates Pub/Sub subscriber object attached to Redis client.
             pubsub = redis_client.pubsub()
             # Subscribes to transaction-specific Redis Pub/Sub channel (dtc:tx_stream:<id>) to push live state updates to connected frontend clients.
             pubsub.subscribe(channel_name)
