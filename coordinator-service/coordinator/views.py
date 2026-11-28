@@ -275,8 +275,10 @@ def get_transaction(request, transaction_id):
 # Endpoint handler retrieving immutable chronological saga event history.
 def list_transaction_events(request, transaction_id):
     """List saga audit events for transaction in chronological order."""
+    # Sets transaction ID as correlation ID for request lifecycle tracing.
     set_correlation_id(str(transaction_id))
 
+    # Extracts requester authentication credentials and administrative staff status.
     is_authenticated, auth_user_id, is_staff = _get_caller(request)
     if not is_authenticated:
         return Response(
