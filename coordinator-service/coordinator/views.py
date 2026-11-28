@@ -20,7 +20,9 @@ import requests
 from django.conf import settings
 # Imports database transaction controls and integrity violation exceptions.
 from django.db import IntegrityError, transaction
+# Imports database-level timestamp function for atomic expiration evaluations.
 from django.db.models.functions import Now
+# Imports standard and streaming HTTP response classes for synchronous and SSE endpoints.
 from django.http import HttpResponse, JsonResponse, StreamingHttpResponse
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
