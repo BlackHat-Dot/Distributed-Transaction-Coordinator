@@ -378,8 +378,10 @@ def transaction_stream(request, transaction_id):
                     close_old_connections()
                 # Catches connection cleanup exceptions silently.
                 except Exception:
+                    # Suppresses cleanup errors to avoid generator termination abort.
                     pass
 
+        # Constructs streaming HTTP response with text/event-stream mime type.
         response = StreamingHttpResponse(terminal_generator(), content_type="text/event-stream")
         response["Cache-Control"] = "no-cache, no-transform"
         response["X-Accel-Buffering"] = "no"
