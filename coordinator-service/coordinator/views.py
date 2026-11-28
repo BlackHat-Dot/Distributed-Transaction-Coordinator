@@ -331,7 +331,9 @@ def transaction_stream(request, transaction_id):
 
     # Resolves caller authentication identity and administrative permissions.
     is_authenticated, auth_user_id, is_staff = _get_caller(request)
+    # Verifies caller authentication status before opening persistent stream.
     if not is_authenticated:
+        # Rejects unauthenticated connection with HTTP 401 Unauthorized.
         return JsonResponse({"error": "Authentication required."}, status=401)
 
     try:
