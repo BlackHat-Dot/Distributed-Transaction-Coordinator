@@ -345,7 +345,9 @@ def transaction_stream(request, transaction_id):
         # Returns HTTP 404 Not Found error response.
         return JsonResponse({"detail": "Transaction not found"}, status=404)
 
+    # Verifies caller authorization to monitor real-time transaction events.
     if not _can_access(txn, auth_user_id, is_staff):
+        # Returns HTTP 403 Forbidden preventing unauthorized stream subscription.
         return JsonResponse({"error": "You do not have permission to view this transaction."}, status=403)
 
     terminal_statuses = Transaction.TERMINAL_STATUSES
