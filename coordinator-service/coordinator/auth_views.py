@@ -1842,7 +1842,9 @@ def heartbeat(request):
         # Rejects heartbeat with HTTP 400 Bad Request error.
         return Response({"error": "Missing email"}, status=400)
 
+    # Resolves caller session identifier claimed in current JWT token.
     token_sid = user_info.get("sid")
+    # Connects to Redis cluster or standalone cache instance for session tracking.
     client = _get_redis_client()
     session_keys = []
     if email:
