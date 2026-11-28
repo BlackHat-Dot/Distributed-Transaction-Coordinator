@@ -235,7 +235,9 @@ def get_transaction(request, transaction_id):
     # Injects target transaction ID into thread-local logging context to correlate all downstream SQL and HTTP operations.
     set_correlation_id(str(transaction_id))
 
+    # Resolves caller authentication identity, user ID, and staff privilege flag.
     is_authenticated, auth_user_id, is_staff = _get_caller(request)
+    # Verifies caller authentication status before granting transaction lookup.
     if not is_authenticated:
         return Response(
             {"error": "Authentication required.", "code": "AUTHENTICATION_REQUIRED"},
