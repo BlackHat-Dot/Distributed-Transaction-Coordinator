@@ -288,7 +288,9 @@ def list_transaction_events(request, transaction_id):
             status=401,
         )
 
+    # Retrieves transaction record by primary key UUID.
     txn = Transaction.objects.filter(transaction_id=transaction_id).first()
+    # Verifies whether transaction exists in coordinator database.
     if not txn:
         return Response(
             {"error": "Transaction not found", "code": "TRANSACTION_NOT_FOUND", "events": []},
