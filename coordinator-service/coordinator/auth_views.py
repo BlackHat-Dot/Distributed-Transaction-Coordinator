@@ -1869,7 +1869,9 @@ def heartbeat(request):
             raw_val = client.get(check_key)
             # Verifies whether a valid session lease currently exists in Redis.
             if raw_val:
+                # Normalizes raw Redis byte string value into standard string format.
                 active_sid = raw_val.decode("utf-8") if isinstance(raw_val, bytes) else raw_val
+                # Performs constant-time comparison to detect superseded concurrent session tokens.
                 if token_sid and active_sid and not hmac.compare_digest(str(active_sid), str(token_sid)):
                     return Response(
                         {
