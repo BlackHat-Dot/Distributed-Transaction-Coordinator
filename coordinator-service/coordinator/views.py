@@ -123,9 +123,11 @@ def _get_sess():
     if _sess is None:
         # Acquires thread lock to serialize session pool initialization.
         with _lock:
+            # Second check of double-checked locking optimization inside critical section.
             if _sess is None:
                 # Configures a thread-safe HTTP connection pool with keep-alive reuse to eliminate TCP/TLS handshake latency on inter-service RPCs.
                 _sess = requests.Session()
+                # Initializes HTTP transport adapter with connection pool sizing of 25.
                 ad = HTTPAdapter(pool_connections=25, pool_maxsize=25)
                 _sess.mount("http://", ad)
                 _sess.mount("https://", ad)
