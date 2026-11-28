@@ -1846,7 +1846,9 @@ def heartbeat(request):
     token_sid = user_info.get("sid")
     # Connects to Redis cluster or standalone cache instance for session tracking.
     client = _get_redis_client()
+    # Initializes list to collect all key variants bound to active session.
     session_keys = []
+    # Checks if normalized email is present to construct email-bound session key.
     if email:
         session_keys.append(f"dtc:session:{email}")
     if user_id:
