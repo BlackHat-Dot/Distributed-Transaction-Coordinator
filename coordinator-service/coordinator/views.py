@@ -445,7 +445,9 @@ def transaction_stream(request, transaction_id):
 
             # Continually listens for Pub/Sub messages until completion or timeout.
             while True:
+                # Reads current monotonic timestamp for elapsed duration calculation.
                 now = time.monotonic()
+                # Enforces stream cutoff when elapsed listening duration exceeds max_duration.
                 if now - start_time > max_duration:
                     timeout_msg = json.dumps({
                         "transaction_id": str(transaction_id),
