@@ -326,8 +326,10 @@ def transaction_stream(request, transaction_id):
 
     # Enforces HTTP GET method requirement for SSE stream subscriptions.
     if request.method != "GET":
+        # Rejects non-GET HTTP methods with 405 Method Not Allowed.
         return HttpResponse(status=405)
 
+    # Resolves caller authentication identity and administrative permissions.
     is_authenticated, auth_user_id, is_staff = _get_caller(request)
     if not is_authenticated:
         return JsonResponse({"error": "Authentication required."}, status=401)
