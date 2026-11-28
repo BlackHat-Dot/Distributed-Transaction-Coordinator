@@ -292,11 +292,13 @@ def list_transaction_events(request, transaction_id):
     txn = Transaction.objects.filter(transaction_id=transaction_id).first()
     # Verifies whether transaction exists in coordinator database.
     if not txn:
+        # Returns HTTP 404 Not Found error with empty events array.
         return Response(
             {"error": "Transaction not found", "code": "TRANSACTION_NOT_FOUND", "events": []},
             status=404,
         )
 
+    # Enforces transaction ownership check to prevent tenant data leakage.
     if not _can_access(txn, auth_user_id, is_staff):
         return Response(
             {"error": "You do not have permission to view this transaction's events.", "code": "FORBIDDEN"},
