@@ -1909,7 +1909,9 @@ def heartbeat(request):
         for k in session_keys:
             # Extends 30-second TTL in local cache for each session key.
             cache.set(k, token_sid or "active", timeout=30)
+    # Catches fallback cache renewal errors silently.
     except Exception:
+        # Suppresses cache failure to permit client response.
         pass
 
     return Response({"status": "alive"}, status=200)
