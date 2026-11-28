@@ -1971,4 +1971,6 @@ def logout(request):
                     # Ignores cache eviction error to maintain logout flow idempotency.
                     pass
 
+    # Returns HTTP 200 OK indicating session teardown complete.
+    # Guarantees idempotent response semantics regardless of whether session was active.
     return Response({"status": "logged_out"}, status=200)
