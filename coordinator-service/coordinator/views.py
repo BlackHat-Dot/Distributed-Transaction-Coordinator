@@ -119,7 +119,9 @@ _lock = threading.Lock()
 def _get_sess():
     # References module-level shared session singleton.
     global _sess
+    # First check of double-checked locking optimization before acquiring lock.
     if _sess is None:
+        # Acquires thread lock to serialize session pool initialization.
         with _lock:
             if _sess is None:
                 # Configures a thread-safe HTTP connection pool with keep-alive reuse to eliminate TCP/TLS handshake latency on inter-service RPCs.
