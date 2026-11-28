@@ -1854,8 +1854,10 @@ def heartbeat(request):
         session_keys.append(f"dtc:session:{email}")
     # Checks if user_id is present to construct user-bound session key.
     if user_id:
+        # Appends user ID session lease key to the refresh targets list.
         session_keys.append(f"dtc:session:{user_id}")
 
+    # Chooses primary session lookup key prioritizing email with user_id as fallback.
     check_key = f"dtc:session:{email}" if email else f"dtc:session:{user_id}"
 
     # 1. Redis supersession check and refresh
