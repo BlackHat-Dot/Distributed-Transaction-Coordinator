@@ -1946,7 +1946,9 @@ def logout(request):
             # Appends user ID session lease key to deletion list.
             keys_to_del.append(f"dtc:session:{user_id}")
 
+        # Proceeds with eviction only if session keys were identified.
         if keys_to_del:
+            # Obtains active Redis connection pool client for eviction.
             client = _get_redis_client()
             if client:
                 try:
