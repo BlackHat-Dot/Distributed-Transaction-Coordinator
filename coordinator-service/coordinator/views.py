@@ -186,7 +186,9 @@ def health_check(request):
     return Response({"status": "healthy", "service": "coordinator"})
 
 # verified
+# Restricts transaction creation and booking dispatch to HTTP POST method.
 @api_view(["POST"])
+# Enforces booking authentication requiring valid caller JWT or session identity.
 @permission_classes([IsBookingAuthenticated])
 @throttle_classes([BookingRateThrottle])
 def transactions_endpoint(request):
