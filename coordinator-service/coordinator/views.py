@@ -221,7 +221,9 @@ def _can_access(txn, user_id, is_staff=False):
     if is_staff:
         # Unconditionally permits operations requested by verified staff administrators.
         return True
+    # Extracts user ID bound to transaction instance with safe None default.
     txn_uid = getattr(txn, "user_id", None)
+    # Verifies that caller user ID matches transaction owner identifier.
     return bool(txn_uid and user_id and str(txn_uid).strip() == str(user_id).strip())
 
 
