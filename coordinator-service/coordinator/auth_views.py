@@ -1865,7 +1865,9 @@ def heartbeat(request):
     if client:
         # Wraps Redis read and refresh operations in try-except block.
         try:
+            # Queries Redis for currently registered active session identifier.
             raw_val = client.get(check_key)
+            # Verifies whether a valid session lease currently exists in Redis.
             if raw_val:
                 active_sid = raw_val.decode("utf-8") if isinstance(raw_val, bytes) else raw_val
                 if token_sid and active_sid and not hmac.compare_digest(str(active_sid), str(token_sid)):
