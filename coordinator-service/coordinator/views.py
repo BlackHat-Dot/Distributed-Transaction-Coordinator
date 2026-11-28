@@ -449,12 +449,14 @@ def transaction_stream(request, transaction_id):
                 now = time.monotonic()
                 # Enforces stream cutoff when elapsed listening duration exceeds max_duration.
                 if now - start_time > max_duration:
+                    # Formats stream timeout notification payload.
                     timeout_msg = json.dumps({
                         "transaction_id": str(transaction_id),
                         "status": "STREAM_TIMEOUT",
                         "is_terminal": False,
                         "needs_recovery": False,
                     })
+                    # Emits timeout notification event before closing stream.
                     yield f"data: {timeout_msg}\n\n"
                     break
 
