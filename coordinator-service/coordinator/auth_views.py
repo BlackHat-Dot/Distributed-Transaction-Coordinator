@@ -1861,7 +1861,9 @@ def heartbeat(request):
     check_key = f"dtc:session:{email}" if email else f"dtc:session:{user_id}"
 
     # 1. Redis supersession check and refresh
+    # Validates active session token in Redis to enforce single-device exclusivity.
     if client:
+        # Wraps Redis read and refresh operations in try-except block.
         try:
             raw_val = client.get(check_key)
             if raw_val:
