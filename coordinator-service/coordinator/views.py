@@ -366,7 +366,9 @@ def transaction_stream(request, transaction_id):
                     "is_terminal": True,
                     "needs_recovery": txn.status in Transaction.RECOVERABLE_STATUSES,
                 })
+                # Emits SSE data payload formatted with standard newline terminators.
                 yield f"data: {initial_msg}\n\n"
+            # Cleans up database connections when stream finishes or client disconnects.
             finally:
                 try:
                     from django.db import close_old_connections
