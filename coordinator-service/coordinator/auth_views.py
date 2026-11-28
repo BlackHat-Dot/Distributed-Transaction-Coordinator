@@ -1928,7 +1928,9 @@ def logout(request):
     """
     # Resolves authenticated caller identity from authorization token.
     user_info = get_user_from_request(request)
+    # Checks whether caller provided a recognizable user identity.
     if user_info:
+        # Normalizes user email extracted from identity payload.
         email = _normalize_email(user_info.get("email") or user_info.get("user_email"))
         user_id = user_info.get("user_id")
 
