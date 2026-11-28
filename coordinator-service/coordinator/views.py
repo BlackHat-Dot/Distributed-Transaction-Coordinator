@@ -37,7 +37,9 @@ from requests.adapters import HTTPAdapter
 from requests.exceptions import RequestException, Timeout
 # Imports REST framework view decorators for throttling, permissions, and method routing.
 from rest_framework.decorators import api_view, throttle_classes, permission_classes
+# Imports REST framework exception representing failed caller authentication.
 from rest_framework.exceptions import AuthenticationFailed
+# Imports REST framework standard response wrapper for serializing responses.
 from rest_framework.response import Response
 
 from coordinator.auth_views import (
