@@ -263,10 +263,12 @@ def get_transaction(request, transaction_id):
             status=403,
         )
 
+    # Returns serialized transaction state and metadata with HTTP 200 OK.
     return Response(_txn_json(txn), status=200)
 
 
 # verified
+# Restricts transaction audit event inspection strictly to HTTP GET method.
 @api_view(["GET"])
 @throttle_classes([TransactionReadRateThrottle])
 def list_transaction_events(request, transaction_id):
