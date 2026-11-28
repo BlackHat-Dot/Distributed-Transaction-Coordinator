@@ -300,6 +300,7 @@ def list_transaction_events(request, transaction_id):
 
     # Enforces transaction ownership check to prevent tenant data leakage.
     if not _can_access(txn, auth_user_id, is_staff):
+        # Returns HTTP 403 Forbidden preventing access to transaction audit history.
         return Response(
             {"error": "You do not have permission to view this transaction's events.", "code": "FORBIDDEN"},
             status=403,
@@ -307,6 +308,7 @@ def list_transaction_events(request, transaction_id):
 
     # Queries chronological saga journal events by sequence number to render an immutable audit timeline of state transitions.
     events = txn.events.order_by("seq")
+    # Returns HTTP 200 OK enclosing formatted saga event transition timeline.
     return Response({
         "transaction_id": str(txn.transaction_id),
         "status": txn.status,
