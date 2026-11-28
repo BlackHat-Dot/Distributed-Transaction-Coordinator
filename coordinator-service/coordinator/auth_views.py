@@ -1790,7 +1790,9 @@ def get_me(request):
                 status=401,
             )
 
+    # Creates mutable shallow copy of authenticated user payload dictionary.
     user_data = dict(user_info)
+    # Computes administrative staff status based on email domain and whitelist.
     user_data["is_staff"] = _is_admin_email(email)
 
     return Response({
