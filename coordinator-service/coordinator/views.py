@@ -422,12 +422,14 @@ def transaction_stream(request, transaction_id):
             if current_txn:
                 # Checks whether current transaction status has already reached terminal completion.
                 is_term = current_txn.status in terminal_statuses
+                # Formats initial transaction state snapshot as JSON payload.
                 initial_msg = json.dumps({
                     "transaction_id": str(current_txn.transaction_id),
                     "status": current_txn.status,
                     "is_terminal": is_term,
                     "needs_recovery": current_txn.status in Transaction.RECOVERABLE_STATUSES,
                 })
+                # Sends initial transaction snapshot event to client.
                 yield f"data: {initial_msg}\n\n"
                 if is_term:
                     return
