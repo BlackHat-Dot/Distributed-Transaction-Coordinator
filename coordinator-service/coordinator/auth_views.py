@@ -1891,7 +1891,9 @@ def heartbeat(request):
             pass
 
     # 2. Cache fallback supersession check and refresh
+    # Protects fallback cache operations with try-except block.
     try:
+        # Retrieves current active session token from local cache.
         cache_sid = cache.get(check_key)
         if cache_sid and token_sid and not hmac.compare_digest(str(cache_sid), str(token_sid)):
             return Response(
