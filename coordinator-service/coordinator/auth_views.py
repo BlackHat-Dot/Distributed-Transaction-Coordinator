@@ -1885,7 +1885,9 @@ def heartbeat(request):
             for k in session_keys:
                 # Renews 30-second TTL in Redis for active session key.
                 client.setex(k, 30, token_sid or "active")
+        # Handles Redis communication issues during heartbeat refresh.
         except Exception:
+            # Allows refresh to fallback to local memory cache.
             pass
 
     # 2. Cache fallback supersession check and refresh
