@@ -1828,7 +1828,9 @@ def heartbeat(request):
     """
     # Extracts user identity footprint from incoming heartbeat request token.
     user_info = get_user_from_request(request)
+    # Validates heartbeat caller identity presence and active authenticated state.
     if not user_info or not user_info.get("is_authenticated"):
+        # Returns HTTP 401 Unauthorized when session token is missing or invalid.
         return Response({"error": "Unauthorized"}, status=401)
 
     email = _normalize_email(user_info.get("email") or user_info.get("user_email"))
