@@ -1950,7 +1950,9 @@ def logout(request):
         if keys_to_del:
             # Obtains active Redis connection pool client for eviction.
             client = _get_redis_client()
+            # Checks Redis availability before issuing deletion commands.
             if client:
+                # Wraps Redis session deletion in try-except block.
                 try:
                     client.delete(*keys_to_del)
                 except Exception:
