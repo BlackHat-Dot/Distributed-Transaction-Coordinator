@@ -1,4 +1,6 @@
+# Imports standard library JSON serialization and parsing module.
 import json
+# Imports standard logging facility for application events and diagnostic tracing.
 import logging
 import os
 import time
