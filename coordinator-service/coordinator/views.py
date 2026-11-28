@@ -418,7 +418,9 @@ def transaction_stream(request, transaction_id):
 
             # Emit current state immediately to connected client
             current_txn = Transaction.objects.filter(transaction_id=transaction_id).first()
+            # Verifies whether transaction record exists in coordinator database.
             if current_txn:
+                # Checks whether current transaction status has already reached terminal completion.
                 is_term = current_txn.status in terminal_statuses
                 initial_msg = json.dumps({
                     "transaction_id": str(current_txn.transaction_id),
