@@ -239,11 +239,13 @@ def get_transaction(request, transaction_id):
     is_authenticated, auth_user_id, is_staff = _get_caller(request)
     # Verifies caller authentication status before granting transaction lookup.
     if not is_authenticated:
+        # Rejects unauthenticated request with HTTP 401 Unauthorized response.
         return Response(
             {"error": "Authentication required.", "code": "AUTHENTICATION_REQUIRED"},
             status=401,
         )
 
+    # Queries database for transaction record by primary UUID identifier.
     txn = Transaction.objects.filter(transaction_id=transaction_id).first()
     if not txn:
         return Response(
