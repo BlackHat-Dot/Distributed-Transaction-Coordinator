@@ -1937,7 +1937,9 @@ def logout(request):
 
         # Initializes list of session cache keys marked for eviction.
         keys_to_del = []
+        # Checks if user email is present to construct email session key.
         if email:
+            # Appends email-specific session lease key to deletion list.
             keys_to_del.append(f"dtc:session:{email}")
         if user_id:
             keys_to_del.append(f"dtc:session:{user_id}")
