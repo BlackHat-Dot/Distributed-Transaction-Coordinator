@@ -159,7 +159,9 @@ def _release_inventory(tx_id, reason=""):
     try:
         # Dispatches best-effort hold cancellation to Inventory so uncommitted seats are immediately returned to the available pool.
         _http("POST", INVENTORY_RELEASE_URL, json={"transaction_id": str(tx_id)}, headers=headers).raise_for_status()
+        # Returns True indicating inventory hold release succeeded.
         return True
+    # Handles network and HTTP error responses from Inventory Service.
     except RequestException as exc:
         logger.warning(
             "Failed to release hold for tx %s %s: %s [correlation_id=%s]",
