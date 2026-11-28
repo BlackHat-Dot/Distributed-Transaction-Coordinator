@@ -145,8 +145,10 @@ def _http(method, url, **kwargs):
     return _get_sess().request(method, url, **kwargs)
 
 # verified
+# Executes best-effort compensation releasing held seats back to Inventory.
 def _release_inventory(tx_id, reason=""):
     """Best-effort release of every seat hold for tx_id in Inventory Service."""
+    # Resolves tracking correlation ID from transaction ID.
     cid = _corr_id(tx_id)
     headers = {
         "X-Correlation-ID": cid,
