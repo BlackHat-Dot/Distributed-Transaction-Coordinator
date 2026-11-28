@@ -1932,8 +1932,10 @@ def logout(request):
     if user_info:
         # Normalizes user email extracted from identity payload.
         email = _normalize_email(user_info.get("email") or user_info.get("user_email"))
+        # Extracts user ID string from caller identity claims.
         user_id = user_info.get("user_id")
 
+        # Initializes list of session cache keys marked for eviction.
         keys_to_del = []
         if email:
             keys_to_del.append(f"dtc:session:{email}")
