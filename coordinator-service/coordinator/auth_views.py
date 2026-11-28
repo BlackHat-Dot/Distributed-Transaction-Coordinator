@@ -1905,7 +1905,9 @@ def heartbeat(request):
                 },
                 status=401,
             )
+        # Iterates across session keys to renew cache lease duration.
         for k in session_keys:
+            # Extends 30-second TTL in local cache for each session key.
             cache.set(k, token_sid or "active", timeout=30)
     except Exception:
         pass
