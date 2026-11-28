@@ -139,7 +139,9 @@ def _get_sess():
 # verified
 # Dispatches HTTP request using pooled session with enforced default timeout.
 def _http(method, url, **kwargs):
+    # Applies standard connect and read timeouts unless explicitly overridden by caller.
     kwargs.setdefault("timeout", REQUEST_TIMEOUT)
+    # Dispatches request through pooled session client.
     return _get_sess().request(method, url, **kwargs)
 
 # verified
