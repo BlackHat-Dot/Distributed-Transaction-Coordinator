@@ -53,7 +53,9 @@ from coordinator.throttling import (
     RecoveryStatusRateThrottle,
     TransactionReadRateThrottle,
 )
+# Imports correlation ID context variable accessors for end-to-end distributed tracing.
 from .middleware import get_correlation_id, set_correlation_id
+# Imports database models representing transactions and append-only saga audit logs.
 from .models import SagaEvent, Transaction
 from .recovery import execute_compensation_sweep
 from .saga_log import _set_status_with_event
