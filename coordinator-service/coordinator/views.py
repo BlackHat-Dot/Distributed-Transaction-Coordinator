@@ -103,7 +103,9 @@ def _corr_id(correlation_id):
 # Evaluates whether chaos fault injection is currently toggled on in settings.
 def _faults_on():
     """Return True ENABLE_FAULT_INJECTION is enabled."""
+    # Reads fault injection setting flag with safe default of False.
     flag = getattr(settings, "ENABLE_FAULT_INJECTION", False)
+    # Casts setting value to strict boolean truthiness.
     return bool(flag)
 
 
