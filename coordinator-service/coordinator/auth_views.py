@@ -1920,11 +1920,13 @@ def heartbeat(request):
 # verified
 # Restricts session teardown endpoint strictly to HTTP POST method.
 @api_view(["POST"])
+# Handles idempotent user logout and session eviction from Redis and fallback cache.
 def logout(request):
     """
     Deletes the authenticated user's active session in Redis and cache.
     Guaranteed idempotent (returns 200 OK regardless).
     """
+    # Resolves authenticated caller identity from authorization token.
     user_info = get_user_from_request(request)
     if user_info:
         email = _normalize_email(user_info.get("email") or user_info.get("user_email"))
