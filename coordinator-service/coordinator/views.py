@@ -190,7 +190,9 @@ def health_check(request):
 @api_view(["POST"])
 # Enforces booking authentication requiring valid caller JWT or session identity.
 @permission_classes([IsBookingAuthenticated])
+# Enforces booking rate limits to mitigate denial-of-service and ticket scalping.
 @throttle_classes([BookingRateThrottle])
+# Primary public gateway endpoint routing transaction creation and processing.
 def transactions_endpoint(request):
     """Route POST to create or pay transaction."""
     return _create_txn(request)
