@@ -350,10 +350,12 @@ def transaction_stream(request, transaction_id):
         # Returns HTTP 403 Forbidden preventing unauthorized stream subscription.
         return JsonResponse({"error": "You do not have permission to view this transaction."}, status=403)
 
+    # Loads immutable terminal status constants (CONFIRMED, FAILED, COMPENSATED).
     terminal_statuses = Transaction.TERMINAL_STATUSES
 
     # Immediately streams final state and closes the connection if the transaction has already reached an immutable terminal status.
     if txn.status in terminal_statuses:
+        # Generator producing single terminal event and closing connection immediately.
         def terminal_generator():
             try:
                 initial_msg = json.dumps({
