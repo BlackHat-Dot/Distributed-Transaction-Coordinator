@@ -316,8 +316,10 @@ def list_transaction_events(request, transaction_id):
     }, status=200)
 
 # verified
+# Real-time Server-Sent Events stream delivering live transaction state changes via Redis pub/sub.
 def transaction_stream(request, transaction_id):
     """Server-Sent Events endpoint streaming transaction transitions via Redis pubsub."""
+    # Handles CORS preflight OPTIONS request immediately without overhead.
     if request.method == "OPTIONS":
         return HttpResponse(status=204)
 
