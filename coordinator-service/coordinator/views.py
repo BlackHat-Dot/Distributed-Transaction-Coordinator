@@ -163,10 +163,12 @@ def _release_inventory(tx_id, reason=""):
         return True
     # Handles network and HTTP error responses from Inventory Service.
     except RequestException as exc:
+        # Logs structured warning detailing compensation failure and correlation ID.
         logger.warning(
             "Failed to release hold for tx %s %s: %s [correlation_id=%s]",
             tx_id, reason, exc, cid,
         )
+        # Returns False indicating inventory release failed.
         return False
 
 
