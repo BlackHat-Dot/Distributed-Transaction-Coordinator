@@ -177,7 +177,9 @@ def _release_inventory(tx_id, reason=""):
 # =============================================================================
 
 # verified
+# Restricts health check endpoint strictly to HTTP GET requests.
 @api_view(["GET"])
+# Endpoint handler for service liveness and orchestration readiness probes.
 def health_check(request):
     """Liveness probe returning healthy service status."""
     # Provides a zero-dependency liveness probe for container orchestrators (Kubernetes/Docker) to verify coordinator process responsiveness.
