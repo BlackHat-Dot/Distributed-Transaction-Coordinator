@@ -1958,7 +1958,9 @@ def logout(request):
                     client.delete(*keys_to_del)
                 # Silently catches Redis network and connection failures.
                 except Exception:
+                    # Suppresses Redis deletion exceptions to ensure cache eviction is attempted.
                     pass
+            # Iterates across target keys to invalidate memory cache entries.
             for k in keys_to_del:
                 try:
                     cache.delete(k)
