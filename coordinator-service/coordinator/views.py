@@ -42,9 +42,11 @@ from rest_framework.exceptions import AuthenticationFailed
 # Imports REST framework standard response wrapper for serializing responses.
 from rest_framework.response import Response
 
+# Imports authentication caller extraction and staff key verification helpers.
 from coordinator.auth_views import (
     _get_caller, _verify_staff_key
 )
+# Imports custom rate limit throttles and booking authentication guards.
 from coordinator.throttling import (
     BookingRateThrottle,
     IsBookingAuthenticated,
