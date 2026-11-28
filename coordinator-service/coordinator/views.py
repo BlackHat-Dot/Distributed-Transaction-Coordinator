@@ -458,8 +458,10 @@ def transaction_stream(request, transaction_id):
                     })
                     # Emits timeout notification event before closing stream.
                     yield f"data: {timeout_msg}\n\n"
+                    # Exits event loop upon reaching timeout limit.
                     break
 
+                # Polls Redis Pub/Sub topic with 1-second socket read timeout.
                 msg = pubsub.get_message(ignore_subscribe_messages=True, timeout=1.0)
                 if msg and msg.get("type") == "message":
                     raw_data = msg.get("data")
