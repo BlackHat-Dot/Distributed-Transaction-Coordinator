@@ -392,7 +392,9 @@ def transaction_stream(request, transaction_id):
         # Returns streaming response delivering immediate terminal payload.
         return response
 
+    # Generator yielding live transaction state transitions from Redis Pub/Sub.
     def event_generator():
+        # Formats dedicated Redis Pub/Sub topic string for target transaction ID.
         channel_name = f"dtc:tx_stream:{transaction_id}"
         broker_url = getattr(settings, "CELERY_BROKER_URL", "redis://localhost:6379/0")
 
