@@ -247,7 +247,9 @@ def get_transaction(request, transaction_id):
 
     # Queries database for transaction record by primary UUID identifier.
     txn = Transaction.objects.filter(transaction_id=transaction_id).first()
+    # Checks whether transaction record was found in database.
     if not txn:
+        # Returns HTTP 404 Not Found error when transaction ID does not exist.
         return Response(
             {"error": "Transaction not found", "code": "TRANSACTION_NOT_FOUND"},
             status=404,
