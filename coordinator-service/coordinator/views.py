@@ -6,7 +6,9 @@ import logging
 import os
 # Imports time module for performance benchmarking and epoch timestamp calculations.
 import time
+# Imports UUID generation library for unique distributed transaction IDs.
 import uuid
+# Imports threading library for concurrent background async task orchestration.
 import threading
 import redis
 import requests
