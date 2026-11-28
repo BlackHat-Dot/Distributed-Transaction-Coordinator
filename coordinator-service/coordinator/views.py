@@ -10,7 +10,9 @@ import time
 import uuid
 # Imports threading library for concurrent background async task orchestration.
 import threading
+# Imports Redis client driver for distributed caching and session locking.
 import redis
+# Imports HTTP requests library for outbound microservice coordination.
 import requests
 
 
