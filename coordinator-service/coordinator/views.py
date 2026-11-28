@@ -270,7 +270,9 @@ def get_transaction(request, transaction_id):
 # verified
 # Restricts transaction audit event inspection strictly to HTTP GET method.
 @api_view(["GET"])
+# Enforces rate limiting on audit trail queries to prevent database degradation.
 @throttle_classes([TransactionReadRateThrottle])
+# Endpoint handler retrieving immutable chronological saga event history.
 def list_transaction_events(request, transaction_id):
     """List saga audit events for transaction in chronological order."""
     set_correlation_id(str(transaction_id))
