@@ -336,7 +336,9 @@ def transaction_stream(request, transaction_id):
         # Rejects unauthenticated connection with HTTP 401 Unauthorized.
         return JsonResponse({"error": "Authentication required."}, status=401)
 
+    # Protects database record retrieval against DoesNotExist exceptions.
     try:
+        # Fetches target transaction instance by UUID primary key.
         txn = Transaction.objects.get(transaction_id=transaction_id)
     except Transaction.DoesNotExist:
         return JsonResponse({"detail": "Transaction not found"}, status=404)
