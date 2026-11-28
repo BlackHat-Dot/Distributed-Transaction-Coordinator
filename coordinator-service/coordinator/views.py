@@ -401,7 +401,9 @@ def transaction_stream(request, transaction_id):
 
         # Initializes Redis connection handle variable.
         redis_client = None
+        # Initializes Pub/Sub subscription handle variable.
         pubsub = None
+        # Protects Redis client connection and stream lifecycle with try-finally.
         try:
             redis_client = redis.Redis.from_url(
                 broker_url,
