@@ -96,9 +96,11 @@ INTERNAL_SERVICE_KEY = getattr(settings, "INTERNAL_SERVICE_KEY", None) or os.get
 # Resolves correlation ID from argument or active request context variable.
 def _corr_id(correlation_id):
     """Return fresh UUIDv4 or middleware ContextVar,."""
+    # Converts explicit correlation ID to string or falls back to context variable.
     return str(correlation_id) or get_correlation_id()
 
 # verified
+# Evaluates whether chaos fault injection is currently toggled on in settings.
 def _faults_on():
     """Return True ENABLE_FAULT_INJECTION is enabled."""
     flag = getattr(settings, "ENABLE_FAULT_INJECTION", False)
