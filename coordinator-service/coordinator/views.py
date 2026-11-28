@@ -357,7 +357,9 @@ def transaction_stream(request, transaction_id):
     if txn.status in terminal_statuses:
         # Generator producing single terminal event and closing connection immediately.
         def terminal_generator():
+            # Wraps terminal event emission and database connection cleanup in try-finally.
             try:
+                # Formats final immutable transaction state into JSON string.
                 initial_msg = json.dumps({
                     "transaction_id": str(txn.transaction_id),
                     "status": txn.status,
