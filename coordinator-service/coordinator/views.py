@@ -340,7 +340,9 @@ def transaction_stream(request, transaction_id):
     try:
         # Fetches target transaction instance by UUID primary key.
         txn = Transaction.objects.get(transaction_id=transaction_id)
+    # Catches non-existent transaction identifier query errors.
     except Transaction.DoesNotExist:
+        # Returns HTTP 404 Not Found error response.
         return JsonResponse({"detail": "Transaction not found"}, status=404)
 
     if not _can_access(txn, auth_user_id, is_staff):
