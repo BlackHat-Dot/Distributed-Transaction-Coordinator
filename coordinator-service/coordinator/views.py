@@ -150,10 +150,12 @@ def _release_inventory(tx_id, reason=""):
     """Best-effort release of every seat hold for tx_id in Inventory Service."""
     # Resolves tracking correlation ID from transaction ID.
     cid = _corr_id(tx_id)
+    # Constructs internal service authorization and tracing headers.
     headers = {
         "X-Correlation-ID": cid,
         "X-Internal-Service-Key": INTERNAL_SERVICE_KEY,
     }
+    # Protects network invocation against connection failure and unhandled exceptions.
     try:
         # Dispatches best-effort hold cancellation to Inventory so uncommitted seats are immediately returned to the available pool.
         _http("POST", INVENTORY_RELEASE_URL, json={"transaction_id": str(tx_id)}, headers=headers).raise_for_status()
