@@ -195,10 +195,12 @@ def health_check(request):
 # Primary public gateway endpoint routing transaction creation and processing.
 def transactions_endpoint(request):
     """Route POST to create or pay transaction."""
+    # Delegates payload parsing, concurrency guards, and saga dispatch to _create_txn.
     return _create_txn(request)
 
 
 # verified
+# Restricts transaction list endpoint strictly to HTTP GET requests.
 @api_view(["GET"])
 @permission_classes([IsBookingAuthenticated])
 @throttle_classes([TransactionReadRateThrottle])
