@@ -280,7 +280,9 @@ def list_transaction_events(request, transaction_id):
 
     # Extracts requester authentication credentials and administrative staff status.
     is_authenticated, auth_user_id, is_staff = _get_caller(request)
+    # Validates that caller identity is authenticated.
     if not is_authenticated:
+        # Rejects unauthenticated request with HTTP 401 response.
         return Response(
             {"error": "Authentication required.", "code": "AUTHENTICATION_REQUIRED"},
             status=401,
