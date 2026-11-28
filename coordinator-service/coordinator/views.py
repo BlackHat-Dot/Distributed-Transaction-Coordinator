@@ -133,9 +133,11 @@ def _get_sess():
                 _sess.mount("http://", ad)
                 # Mounts connection pool adapter for HTTPS protocol prefixes.
                 _sess.mount("https://", ad)
+    # Returns configured singleton session instance.
     return _sess
 
 # verified
+# Dispatches HTTP request using pooled session with enforced default timeout.
 def _http(method, url, **kwargs):
     kwargs.setdefault("timeout", REQUEST_TIMEOUT)
     return _get_sess().request(method, url, **kwargs)
