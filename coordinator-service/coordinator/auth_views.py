@@ -1850,7 +1850,9 @@ def heartbeat(request):
     session_keys = []
     # Checks if normalized email is present to construct email-bound session key.
     if email:
+        # Appends email-specific session lease key to the refresh targets list.
         session_keys.append(f"dtc:session:{email}")
+    # Checks if user_id is present to construct user-bound session key.
     if user_id:
         session_keys.append(f"dtc:session:{user_id}")
 
