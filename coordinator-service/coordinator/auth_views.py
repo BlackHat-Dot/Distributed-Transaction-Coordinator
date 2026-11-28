@@ -1966,7 +1966,9 @@ def logout(request):
                 try:
                     # Removes active session token from local memory cache.
                     cache.delete(k)
+                # Catches local memory cache deletion errors.
                 except Exception:
+                    # Ignores cache eviction error to maintain logout flow idempotency.
                     pass
 
     return Response({"status": "logged_out"}, status=200)
