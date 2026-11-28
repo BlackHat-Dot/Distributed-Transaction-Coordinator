@@ -1954,7 +1954,9 @@ def logout(request):
             if client:
                 # Wraps Redis session deletion in try-except block.
                 try:
+                    # Atomically deletes all identified session keys from Redis.
                     client.delete(*keys_to_del)
+                # Silently catches Redis network and connection failures.
                 except Exception:
                     pass
             for k in keys_to_del:
