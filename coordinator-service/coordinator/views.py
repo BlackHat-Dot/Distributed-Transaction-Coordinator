@@ -214,10 +214,12 @@ def list_transactions(request):
 
 
 # verified
+# Determines whether requesting identity is authorized to inspect or modify target transaction.
 def _can_access(txn, user_id, is_staff=False):
     """Check if caller has permission to view or modify transaction."""
     # Enforces multi-tenant data isolation: grants unrestricted read access to staff members while restricting regular buyers strictly to their own transactions.
     if is_staff:
+        # Unconditionally permits operations requested by verified staff administrators.
         return True
     txn_uid = getattr(txn, "user_id", None)
     return bool(txn_uid and user_id and str(txn_uid).strip() == str(user_id).strip())
