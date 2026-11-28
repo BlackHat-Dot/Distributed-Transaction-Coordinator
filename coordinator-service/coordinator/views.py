@@ -16,7 +16,9 @@ import redis
 import requests
 
 
+# Imports application settings configuration registry.
 from django.conf import settings
+# Imports database transaction controls and integrity violation exceptions.
 from django.db import IntegrityError, transaction
 from django.db.models.functions import Now
 from django.http import HttpResponse, JsonResponse, StreamingHttpResponse
