@@ -255,7 +255,9 @@ def get_transaction(request, transaction_id):
             status=404,
         )
 
+    # Verifies multi-tenant data access authorization for target transaction.
     if not _can_access(txn, auth_user_id, is_staff):
+        # Returns HTTP 403 Forbidden preventing unauthorized record inspection.
         return Response(
             {"error": "You do not have permission to view this transaction.", "code": "FORBIDDEN"},
             status=403,
