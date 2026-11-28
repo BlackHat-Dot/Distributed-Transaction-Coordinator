@@ -109,7 +109,9 @@ def _faults_on():
     return bool(flag)
 
 
+# Holds singleton HTTP client session instance reused across worker threads.
 _sess = None
+# Reentrant synchronization lock protecting thread-safe lazy session initialization.
 _lock = threading.Lock()
 
 # verified
