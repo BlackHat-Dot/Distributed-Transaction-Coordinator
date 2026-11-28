@@ -1837,7 +1837,9 @@ def heartbeat(request):
     email = _normalize_email(user_info.get("email") or user_info.get("user_email"))
     # Extracts unique user identifier string from decoded authentication claims.
     user_id = user_info.get("user_id")
+    # Guards against corrupted claims where neither email nor user_id is specified.
     if not email and not user_id:
+        # Rejects heartbeat with HTTP 400 Bad Request error.
         return Response({"error": "Missing email"}, status=400)
 
     token_sid = user_info.get("sid")
