@@ -62,6 +62,7 @@ from .recovery import execute_compensation_sweep
 # Imports transactional status transition helper recording append-only audit events.
 from .saga_log import _set_status_with_event
 
+# Initializes module-level structured logger bound to coordinator views.
 logger = logging.getLogger(__name__)
 
 # Outbound HTTP connection timeout (seconds)
@@ -92,6 +93,7 @@ PAYMENT_VOID_URL = f"{PAYMENT_BASE_URL}/payments/void/"
 INTERNAL_SERVICE_KEY = getattr(settings, "INTERNAL_SERVICE_KEY", None) or os.getenv("INTERNAL_SERVICE_KEY")
 
 # verified
+# Resolves correlation ID from argument or active request context variable.
 def _corr_id(correlation_id):
     """Return fresh UUIDv4 or middleware ContextVar,."""
     return str(correlation_id) or get_correlation_id()
