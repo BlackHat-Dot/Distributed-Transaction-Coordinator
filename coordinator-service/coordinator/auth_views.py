@@ -1771,7 +1771,9 @@ def get_me(request):
         if not active_sid:
             # Protects local cache lookup with try-except block.
             try:
+                # Reads active session token from local cache using email key.
                 active_sid = cache.get(f"dtc:session:{email}")
+            # Catches local cache retrieval errors silently.
             except Exception:
                 pass
 
