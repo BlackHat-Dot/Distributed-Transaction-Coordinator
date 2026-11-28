@@ -202,7 +202,9 @@ def transactions_endpoint(request):
 # verified
 # Restricts transaction list endpoint strictly to HTTP GET requests.
 @api_view(["GET"])
+# Requires caller to possess verified authentication credentials.
 @permission_classes([IsBookingAuthenticated])
+# Throttles high-frequency read traffic to protect coordinator database replicas.
 @throttle_classes([TransactionReadRateThrottle])
 def list_transactions(request):
     """Public GET endpoint to list transactions with filtering and pagination."""
