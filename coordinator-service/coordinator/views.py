@@ -129,7 +129,9 @@ def _get_sess():
                 _sess = requests.Session()
                 # Initializes HTTP transport adapter with connection pool sizing of 25.
                 ad = HTTPAdapter(pool_connections=25, pool_maxsize=25)
+                # Mounts connection pool adapter for HTTP protocol prefixes.
                 _sess.mount("http://", ad)
+                # Mounts connection pool adapter for HTTPS protocol prefixes.
                 _sess.mount("https://", ad)
     return _sess
 
