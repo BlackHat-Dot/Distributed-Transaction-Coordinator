@@ -431,7 +431,9 @@ def transaction_stream(request, transaction_id):
                 })
                 # Sends initial transaction snapshot event to client.
                 yield f"data: {initial_msg}\n\n"
+                # Terminates generator stream immediately if transaction is already in terminal state.
                 if is_term:
+                    # Returns immediately to close terminal stream connection.
                     return
 
             start_time = time.monotonic()
