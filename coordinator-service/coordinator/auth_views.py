@@ -1804,6 +1804,7 @@ def get_me(request):
 # verified
 # Restricts session heartbeat refresh endpoint strictly to HTTP POST method.
 @api_view(["POST"])
+# Handles rolling session heartbeats to refresh 30s session TTL and detect superseded sessions.
 def heartbeat(request):
     """
     Extends the TTL of the user's active session in Redis and cache.
@@ -1825,6 +1826,7 @@ def heartbeat(request):
       7. With this check, Device A detects active_sid (sid_B) != token_sid (sid_A), gets
          401 SESSION_SUPERSEDED, and is logged out, protecting Device B's active session.
     """
+    # Extracts user identity footprint from incoming heartbeat request token.
     user_info = get_user_from_request(request)
     if not user_info or not user_info.get("is_authenticated"):
         return Response({"error": "Unauthorized"}, status=401)
