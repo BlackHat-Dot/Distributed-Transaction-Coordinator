@@ -321,8 +321,10 @@ def transaction_stream(request, transaction_id):
     """Server-Sent Events endpoint streaming transaction transitions via Redis pubsub."""
     # Handles CORS preflight OPTIONS request immediately without overhead.
     if request.method == "OPTIONS":
+        # Returns HTTP 204 No Content confirming allowed CORS preflight.
         return HttpResponse(status=204)
 
+    # Enforces HTTP GET method requirement for SSE stream subscriptions.
     if request.method != "GET":
         return HttpResponse(status=405)
 
