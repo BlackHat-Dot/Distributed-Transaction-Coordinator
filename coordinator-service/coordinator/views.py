@@ -28,8 +28,10 @@ from django.http import HttpResponse, JsonResponse, StreamingHttpResponse
 from django.utils import timezone
 # Imports ISO-8601 datetime string parser utility.
 from django.utils.dateparse import parse_datetime
+# Imports high-precision Decimal numeric class for accurate financial calculations.
 from decimal import Decimal
 
+# Imports HTTPAdapter for configuring custom connection pools and retry strategies.
 from requests.adapters import HTTPAdapter
 from requests.exceptions import RequestException, Timeout
 from rest_framework.decorators import api_view, throttle_classes, permission_classes
