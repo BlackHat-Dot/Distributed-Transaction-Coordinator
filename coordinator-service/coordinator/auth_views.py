@@ -1962,7 +1962,9 @@ def logout(request):
                     pass
             # Iterates across target keys to invalidate memory cache entries.
             for k in keys_to_del:
+                # Protects individual cache key deletion with try-except block.
                 try:
+                    # Removes active session token from local memory cache.
                     cache.delete(k)
                 except Exception:
                     pass
