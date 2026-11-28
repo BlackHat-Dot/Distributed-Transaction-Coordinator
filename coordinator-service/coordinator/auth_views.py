@@ -1795,12 +1795,14 @@ def get_me(request):
     # Computes administrative staff status based on email domain and whitelist.
     user_data["is_staff"] = _is_admin_email(email)
 
+    # Returns HTTP 200 OK containing verified user profile data and staff privileges.
     return Response({
         "authenticated": True,
         "user": user_data,
     }, status=200)
 
 # verified
+# Restricts session heartbeat refresh endpoint strictly to HTTP POST method.
 @api_view(["POST"])
 def heartbeat(request):
     """
