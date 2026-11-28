@@ -57,7 +57,9 @@ from coordinator.throttling import (
 from .middleware import get_correlation_id, set_correlation_id
 # Imports database models representing transactions and append-only saga audit logs.
 from .models import SagaEvent, Transaction
+# Imports background compensation sweeper to recover crashed or stuck distributed transactions.
 from .recovery import execute_compensation_sweep
+# Imports transactional status transition helper recording append-only audit events.
 from .saga_log import _set_status_with_event
 
 logger = logging.getLogger(__name__)
