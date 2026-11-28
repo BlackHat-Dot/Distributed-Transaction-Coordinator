@@ -463,7 +463,9 @@ def transaction_stream(request, transaction_id):
 
                 # Polls Redis Pub/Sub topic with 1-second socket read timeout.
                 msg = pubsub.get_message(ignore_subscribe_messages=True, timeout=1.0)
+                # Verifies that received item is a broadcast transaction message.
                 if msg and msg.get("type") == "message":
+                    # Extracts serialized string message data from Pub/Sub frame.
                     raw_data = msg.get("data")
                     yield f"data: {raw_data}\n\n"
                     try:
