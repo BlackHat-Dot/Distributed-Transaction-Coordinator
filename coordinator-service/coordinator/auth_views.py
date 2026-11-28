@@ -1873,6 +1873,7 @@ def heartbeat(request):
                 active_sid = raw_val.decode("utf-8") if isinstance(raw_val, bytes) else raw_val
                 # Performs constant-time comparison to detect superseded concurrent session tokens.
                 if token_sid and active_sid and not hmac.compare_digest(str(active_sid), str(token_sid)):
+                    # Terminates superseded session with HTTP 401 response and SESSION_SUPERSEDED code.
                     return Response(
                         {
                             "error": "Session superseded by another login.",
@@ -1882,6 +1883,7 @@ def heartbeat(request):
                     )
             # Extends active session lease in Redis by 30 seconds to maintain single-device continuity as long as the client tab remains open.
             for k in session_keys:
+                # Renews 30-second TTL in Redis for active session key.
                 client.setex(k, 30, token_sid or "active")
         except Exception:
             pass
