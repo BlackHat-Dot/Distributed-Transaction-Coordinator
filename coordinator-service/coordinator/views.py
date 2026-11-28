@@ -396,8 +396,10 @@ def transaction_stream(request, transaction_id):
     def event_generator():
         # Formats dedicated Redis Pub/Sub topic string for target transaction ID.
         channel_name = f"dtc:tx_stream:{transaction_id}"
+        # Resolves Redis broker connection URL from Celery settings.
         broker_url = getattr(settings, "CELERY_BROKER_URL", "redis://localhost:6379/0")
 
+        # Initializes Redis connection handle variable.
         redis_client = None
         pubsub = None
         try:
