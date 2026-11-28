@@ -1895,7 +1895,9 @@ def heartbeat(request):
     try:
         # Retrieves current active session token from local cache.
         cache_sid = cache.get(check_key)
+        # Evaluates fallback cache session token against token claims.
         if cache_sid and token_sid and not hmac.compare_digest(str(cache_sid), str(token_sid)):
+            # Disconnects superseded session with HTTP 401 response.
             return Response(
                 {
                     "error": "Session superseded by another login.",
