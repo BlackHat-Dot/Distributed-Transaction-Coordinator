@@ -1941,7 +1941,9 @@ def logout(request):
         if email:
             # Appends email-specific session lease key to deletion list.
             keys_to_del.append(f"dtc:session:{email}")
+        # Checks if user ID is present to construct user session key.
         if user_id:
+            # Appends user ID session lease key to deletion list.
             keys_to_del.append(f"dtc:session:{user_id}")
 
         if keys_to_del:
