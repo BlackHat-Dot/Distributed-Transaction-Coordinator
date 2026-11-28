@@ -1775,10 +1775,12 @@ def get_me(request):
                 active_sid = cache.get(f"dtc:session:{email}")
             # Catches local cache retrieval errors silently.
             except Exception:
+                # Suppresses exception allowing validation to proceed without local session match.
                 pass
 
         # Detects zombie tokens: rejects previously valid JWTs if another device has superseded the session, returning 401 SESSION_SUPERSEDED.
         if active_sid and not hmac.compare_digest(str(active_sid), str(token_sid)):
+            # Returns HTTP 401 Unauthorized response invalidating superseded session token.
             return Response(
                 {
                     "authenticated": False,
