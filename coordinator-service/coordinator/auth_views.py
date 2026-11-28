@@ -1833,7 +1833,9 @@ def heartbeat(request):
         # Returns HTTP 401 Unauthorized when session token is missing or invalid.
         return Response({"error": "Unauthorized"}, status=401)
 
+    # Standardizes user email string from token claims into normalized canonical format.
     email = _normalize_email(user_info.get("email") or user_info.get("user_email"))
+    # Extracts unique user identifier string from decoded authentication claims.
     user_id = user_info.get("user_id")
     if not email and not user_id:
         return Response({"error": "Missing email"}, status=400)
