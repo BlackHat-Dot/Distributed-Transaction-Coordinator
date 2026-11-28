@@ -440,8 +440,10 @@ def transaction_stream(request, transaction_id):
             start_time = time.monotonic()
             # Caps maximum event stream duration at 30 seconds to prevent lingering sockets.
             max_duration = 30.0
+            # Initializes timestamp for periodic fallback database poll intervals.
             last_db_check = start_time
 
+            # Continually listens for Pub/Sub messages until completion or timeout.
             while True:
                 now = time.monotonic()
                 if now - start_time > max_duration:
