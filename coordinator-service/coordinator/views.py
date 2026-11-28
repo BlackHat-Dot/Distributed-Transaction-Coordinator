@@ -206,8 +206,10 @@ def transactions_endpoint(request):
 @permission_classes([IsBookingAuthenticated])
 # Throttles high-frequency read traffic to protect coordinator database replicas.
 @throttle_classes([TransactionReadRateThrottle])
+# Public endpoint listing authenticated caller transactions with pagination.
 def list_transactions(request):
     """Public GET endpoint to list transactions with filtering and pagination."""
+    # Delegates query filtering and pagination assembly to _list_txns.
     return _list_txns(request)
 
 
