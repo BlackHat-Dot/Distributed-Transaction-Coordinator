@@ -33,7 +33,9 @@ from decimal import Decimal
 
 # Imports HTTPAdapter for configuring custom connection pools and retry strategies.
 from requests.adapters import HTTPAdapter
+# Imports HTTP transport exception classes for timeout and connection error handling.
 from requests.exceptions import RequestException, Timeout
+# Imports REST framework view decorators for throttling, permissions, and method routing.
 from rest_framework.decorators import api_view, throttle_classes, permission_classes
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.response import Response
