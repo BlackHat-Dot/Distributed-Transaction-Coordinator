@@ -2,7 +2,9 @@
 import json
 # Imports standard logging facility for application events and diagnostic tracing.
 import logging
+# Imports operating system interface for reading environment variables.
 import os
+# Imports time module for performance benchmarking and epoch timestamp calculations.
 import time
 import uuid
 import threading
