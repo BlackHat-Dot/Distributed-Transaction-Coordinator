@@ -1360,6 +1360,7 @@ def _create_txn(request):
 
         # Evaluates whether atomic status transition succeeded or encountered race condition.
         if not transitioned:
+            # Rejects concurrent transaction modification attempts with HTTP 409 Conflict.
             return Response(
                 {
                     "error": "Transaction was concurrently modified or resolved",
@@ -1368,6 +1369,7 @@ def _create_txn(request):
                 status=409,
             )
 
+        # Evaluates whether any staged metadata attributes need persisting to transaction record.
         if update_fields:
             update_fields["updated_at"] = Now()
             Transaction.objects.filter(transaction_id=tx_id).update(**update_fields)
