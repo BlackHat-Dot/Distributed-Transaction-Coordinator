@@ -2418,6 +2418,7 @@ def _do_charge(
 
     # Deserializes normal payment service JSON response payload.
     resp_data = _parse_json_response(payment_response)
+    # Concludes payment processing and triggers booking confirmation or compensation.
     return _finish_payment(
         transaction_id,
         resp_data or {},
@@ -2427,6 +2428,7 @@ def _do_charge(
 
 
 # verified
+# Calls downstream Inventory service to confirm reserved seats upon successful payment.
 def _confirm(transaction_id, seat_ids=None, correlation_id=None, **kwargs):
     """Call downstream Inventory service to confirm booked seats."""
     if not seat_ids:
