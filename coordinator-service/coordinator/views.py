@@ -910,7 +910,9 @@ def recovery_status(request):
             status = "overdue"
         # Branch executed when sweeper is running within normal schedule window.
         else:
+            # Computes ceiling integer seconds until next scheduled recovery run.
             next_in = max(1, int(cycle - elapsed))
+    # Branch executed when no previous recovery run timestamp was recorded in Redis.
     else:
         next_in = None
         status = "idle"
