@@ -1695,7 +1695,9 @@ def _create_txn(request):
                 status=202,
                 headers={"Location": f"/transactions/{tx_id}/"},
             )
+        # Intercepts Celery queue submission or broker connection failures.
         except Exception:
+            # Logs detailed exception traceback for failed background task dispatch.
             logger.exception("Failed to dispatch Saga task")
             _set_status_with_event(
                 tx_id,
