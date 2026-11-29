@@ -2762,7 +2762,9 @@ def _compensate(
                 code = str(refund_data.get("code", "")).upper()
                 # Checks if payment was already refunded or record was not found.
                 if "already refunded" in msg or code in ("ALREADY_REFUNDED", "NOT_FOUND"):
+                    # Treats idempotent refund responses as successfully refunded.
                     refund_ok = True
+        # Catches network and transport errors during payment refund HTTP call.
         except RequestException as exc:
             refund_transport_error = exc
 
