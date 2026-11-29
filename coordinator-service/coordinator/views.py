@@ -1204,9 +1204,11 @@ def _create_txn(request):
             request.query_params.get("simulate_payment_decline", "").lower() in ("true", "1", "yes", "t")
         )
 
+    # Checks if synchronous processing mode was requested via query parameter.
     is_sync = request.query_params.get("sync") == "true"
 
     # Phase 1: HOLD
+    # Phase 1 branch executing seat hold reservation without immediate payment capture.
     if action == "hold":
         tx_id = str(uuid.uuid4())
         set_correlation_id(tx_id)
