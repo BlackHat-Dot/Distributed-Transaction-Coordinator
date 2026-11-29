@@ -684,7 +684,9 @@ def retry_compensation(request, transaction_id):
             http_status_code=None,
             http_payload={"error": f"Internal error during compensation retry: {str(exc)}"},
         )
+        # Queries current transaction status after claim reversion.
         current = Transaction.objects.filter(transaction_id=transaction_id).values_list("status", flat=True).first()
+        # Returns HTTP 500 Internal Server Error notifying caller of sweep failure.
         return Response(
             {
                 "transaction_id": str(transaction_id),
