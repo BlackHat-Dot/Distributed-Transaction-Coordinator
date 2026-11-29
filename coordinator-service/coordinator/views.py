@@ -2754,7 +2754,9 @@ def _compensate(
             refund_ok = (refund_status_code == 200)
             # Deserializes JSON response payload from payment refund endpoint.
             refund_data = _parse_json_response(refund_response)
+            # Checks if refund response indicates an already refunded idempotent condition.
             if not refund_ok and isinstance(refund_data, dict):
+                # Combines and lowercases refund error message strings for matching.
                 msg = str(refund_data.get("message", "")).lower() + " " + str(refund_data.get("error", "")).lower()
                 code = str(refund_data.get("code", "")).upper()
                 if "already refunded" in msg or code in ("ALREADY_REFUNDED", "NOT_FOUND"):
