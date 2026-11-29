@@ -623,6 +623,7 @@ def retry_compensation(request, transaction_id):
 
     # Verifies that only stuck, uncompleted transactions in recoverable error states can undergo compensation retries.
     if txn.status not in ALLOWED_RETRY_STATUSES:
+        # Rejects retry request with HTTP 400 when transaction status is ineligible for compensation.
         return Response(
             {
                 "transaction_id": str(transaction_id),
@@ -642,6 +643,7 @@ def retry_compensation(request, transaction_id):
         http_status_code=None,
         http_payload=None,
     )
+    # Handles race condition when optimistic CAS status claim was rejected.
     if not claimed:
         current = Transaction.objects.filter(transaction_id=transaction_id).first()
         curr_status = current.status if current else "UNKNOWN"
