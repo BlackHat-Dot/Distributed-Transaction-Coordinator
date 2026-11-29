@@ -2868,7 +2868,9 @@ def _compensate(
         # Attaches refund response details to failure response dictionary.
         data["refund_response"] = refund_data
 
+    # Checks if failure was caused by network transport or connection errors.
     if release_transport_error or refund_transport_error:
+        # Identifies active transport exception for error code resolution.
         active_err = release_transport_error or refund_transport_error
         cause = _err_status(active_err, Transaction.Status.TIMEOUT, Transaction.Status.CONNECTION_FAILED)
         data["cause"] = cause
