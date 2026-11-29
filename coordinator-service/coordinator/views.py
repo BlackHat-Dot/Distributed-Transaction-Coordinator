@@ -789,7 +789,9 @@ def trigger_recovery_sweep(request):
                     {"error": "threshold_seconds must be a valid integer.", "code": "INVALID_THRESHOLD_SECONDS"},
                     status=400,
                 )
+    # Calculates minimum permissible age threshold based on environment setting.
     min_floor = 5 if getattr(settings, "DEBUG", False) else int(os.getenv("RECOVERY_MIN_THRESHOLD_SECONDS", "30"))
+    # Enforces minimum floor to prevent overly aggressive recovery runs.
     threshold_seconds = max(raw_threshold, min_floor)
     from coordinator.tasks import get_redis_client, LOCK_KEY, RELEASE_LOCK_SCRIPT
     redis_client = None
