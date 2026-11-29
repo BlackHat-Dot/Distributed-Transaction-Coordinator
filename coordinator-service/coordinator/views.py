@@ -2075,6 +2075,7 @@ def _run_saga(
     )
     # Checks if payment processing transition succeeded without race condition.
     if not transitioned_pay:
+        # Rejects concurrent transaction modification race with HTTP 409 Conflict.
         return Response(
             {
                 "error": "Transaction was concurrently modified or resolved",
@@ -2083,6 +2084,7 @@ def _run_saga(
             status=409,
         )
 
+    # Dispatches payment processing for reserved seats.
     return _charge(
         transaction_id,
         amount,
