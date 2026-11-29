@@ -1476,6 +1476,7 @@ def _create_txn(request):
                 )
                 # Verifies that timeout transition succeeded without race conditions.
                 if not transitioned:
+                    # Rejects concurrent conflict during timeout processing with HTTP 409.
                     return Response(
                         {
                             "error": "Transaction is already being processed or is not in an eligible state.",
@@ -1484,6 +1485,7 @@ def _create_txn(request):
                         },
                         status=409,
                     )
+                # Stores expired transaction ID to trigger post-transaction inventory release.
                 expired_tid = txn.transaction_id
             else:
                 tx_id = txn.transaction_id
