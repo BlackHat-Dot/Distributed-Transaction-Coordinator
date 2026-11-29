@@ -37,7 +37,9 @@ INVENTORY_CHECK_URL = f"{INVENTORY_BASE_URL}/reserve/check/"
 INVENTORY_CONFIRM_URL = f"{INVENTORY_BASE_URL}/seats/confirm/"
 # Connect timeout limit in seconds for downstream HTTP requests.
 REQUEST_CONNECT_TIMEOUT = float(os.getenv("REQUEST_CONNECT_TIMEOUT", "2.0"))
+# Read timeout limit in seconds waiting for downstream HTTP responses.
 REQUEST_READ_TIMEOUT = float(os.getenv("REQUEST_READ_TIMEOUT", os.getenv("REQUEST_TIMEOUT", "5.0")))
+# Combined connect and read timeout tuple applied to all requests.
 REQUEST_TIMEOUT = (REQUEST_CONNECT_TIMEOUT, REQUEST_READ_TIMEOUT)
 INTERNAL_SERVICE_KEY = getattr(settings, "INTERNAL_SERVICE_KEY", None)
 
