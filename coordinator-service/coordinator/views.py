@@ -924,6 +924,7 @@ def recovery_status(request):
         # Downgrades health status to degraded when Redis cache is unreachable.
         status = "degraded"
 
+    # Returns HTTP 200 OK enclosing sweeper health metrics and countdown.
     return Response({
         "status": status,
         "service": "celery_beat",
@@ -940,6 +941,7 @@ def recovery_status(request):
 # =============================================================================
 
 # verified
+# Helper function querying downstream Inventory service for seat prices and labels.
 def _get_prices(seat_ids=None, transaction_id=None):
     """Query Inventory service for seat pricing and readable seat labels."""
     cid = _corr_id(transaction_id)
