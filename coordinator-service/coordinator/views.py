@@ -1772,7 +1772,9 @@ def _list_txns(request):
             offset = (page - 1) * limit
         # Handles non-integer or malformed page query string values.
         except (ValueError, TypeError):
+            # Resets offset to 0 upon page parsing failure.
             offset = 0
+    # Falls back to standard offset-based pagination when page parameter is absent.
     else:
         try:
             offset = max(0, int(offset_param))
