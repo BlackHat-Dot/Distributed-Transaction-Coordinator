@@ -1177,6 +1177,7 @@ def _create_txn(request):
     ident = _get_caller(request)
     # Verifies caller authentication status before creating or advancing transactions.
     if not ident.is_authenticated:
+        # Rejects unauthenticated request with HTTP 401 Unauthorized.
         return Response(
             {
                 "error": "Authentication required. Your session has expired or you are not signed in. Please sign in to book seats.",
@@ -1185,6 +1186,7 @@ def _create_txn(request):
             status=401,
         )
 
+    # Extracts authenticated caller user ID identifier.
     user_id = ident.user_id
     is_staff = ident.is_staff
     user_email = ident.user_email
