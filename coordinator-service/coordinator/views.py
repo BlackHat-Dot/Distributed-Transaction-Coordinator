@@ -944,7 +944,9 @@ def recovery_status(request):
 # Helper function querying downstream Inventory service for seat prices and labels.
 def _get_prices(seat_ids=None, transaction_id=None):
     """Query Inventory service for seat pricing and readable seat labels."""
+    # Resolves correlation ID for distributed inventory tracing.
     cid = _corr_id(transaction_id)
+    # Constructs HTTP headers with internal service authentication and correlation ID.
     headers = {
         "X-Internal-Service-Key": INTERNAL_SERVICE_KEY,
         "X-Correlation-ID": cid,
