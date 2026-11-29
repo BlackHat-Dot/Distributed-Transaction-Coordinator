@@ -521,7 +521,9 @@ def transaction_stream(request, transaction_id):
             })
             # Emits stream error notification before initiating connection teardown.
             yield f"data: {err_msg}\n\n"
+        # Guaranteed cleanup block executed on completion, timeout, error, or disconnect.
         finally:
+            # Checks if Redis Pub/Sub subscription was initialized.
             if pubsub:
                 try:
                     pubsub.unsubscribe(channel_name)
