@@ -1495,7 +1495,9 @@ def _create_txn(request):
                 seat_ids = txn.seat_ids
                 # Retrieves authorized total charge amount from transaction record.
                 amount = txn.amount
+                # Extracts customer user identifier associated with the reservation.
                 pay_user_id = txn.user_id
+                # Extracts customer email address for payment receipt notifications.
                 pay_user_email = txn.user_email
 
                 if simulate_decline and enable_test_payment_failure:
