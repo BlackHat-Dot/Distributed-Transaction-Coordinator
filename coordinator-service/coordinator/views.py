@@ -864,8 +864,10 @@ def trigger_recovery_sweep(request):
 @api_view(["GET"])
 # Applies rate limiting to recovery status queries to protect Redis and DB.
 @throttle_classes([RecoveryStatusRateThrottle])
+# Staff inspection endpoint exposing recovery heartbeat and sweeper timeliness metrics.
 def recovery_status(request):
     """Staff endpoint returning recovery sweeper timing and health metrics."""
+    # Imports Redis client factory utility.
     from coordinator.tasks import get_redis_client
 
     last_run_ts = None
