@@ -718,7 +718,9 @@ def retry_compensation(request, transaction_id):
     return Response(response_data, status=outcome["status_code"])
 
 # verified
+# Restricts manual recovery sweep invocation strictly to HTTP POST method.
 @api_view(["POST"])
+# Administrative endpoint to execute on-demand crash-recovery sweep across stuck transactions.
 def trigger_recovery_sweep(request):
     """Staff endpoint to execute an immediate on-demand crash-recovery sweep."""
     import io
