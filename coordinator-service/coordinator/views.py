@@ -1491,7 +1491,9 @@ def _create_txn(request):
             else:
                 # Extracts canonical transaction identifier from active reservation model.
                 tx_id = txn.transaction_id
+                # Retrieves reserved seat IDs list from persisted transaction record.
                 seat_ids = txn.seat_ids
+                # Retrieves authorized total charge amount from transaction record.
                 amount = txn.amount
                 pay_user_id = txn.user_id
                 pay_user_email = txn.user_email
