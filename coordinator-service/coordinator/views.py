@@ -1862,7 +1862,9 @@ def _run_saga(
             .values_list("status", flat=True)
             .first()
         )
+        # Verifies that requested transaction identifier exists in database.
         if current_status is None:
+            # Rejects nonexistent transaction identifiers with HTTP 404 Not Found.
             return Response(
                 {
                     "error": "Transaction not found.",
