@@ -891,7 +891,9 @@ def recovery_status(request):
         # Suppresses Redis failures to allow returning degraded health metrics.
         pass
 
+    # Reads current Unix epoch wall-clock timestamp.
     now = time.time()
+    # Expected Celery Beat background recovery cycle interval in seconds.
     cycle = 90.0
     status = "active"
 
