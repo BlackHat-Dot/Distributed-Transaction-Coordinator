@@ -592,10 +592,12 @@ def retry_compensation(request, transaction_id):
     staff_key = request.headers.get("X-Staff-Key")
     # Validates presence of staff secret token.
     if not staff_key:
+        # Rejects unauthenticated administrative request with HTTP 401 Unauthorized.
         return Response(
             {"error": "Authentication required: X-Staff-Key header missing.", "code": "STAFF_KEY_REQUIRED"},
             status=401,
         )
+    # Verifies authenticity of submitted staff key using constant-time comparison.
     if not _verify_staff_key(staff_key):
         raise AuthenticationFailed({
             "error": "Invalid staff key provided",
