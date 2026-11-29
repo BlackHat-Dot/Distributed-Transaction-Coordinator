@@ -645,7 +645,9 @@ def retry_compensation(request, transaction_id):
     )
     # Handles race condition when optimistic CAS status claim was rejected.
     if not claimed:
+        # Reloads transaction record to discover concurrent status transition.
         current = Transaction.objects.filter(transaction_id=transaction_id).first()
+        # Resolves latest status string or falls back to UNKNOWN.
         curr_status = current.status if current else "UNKNOWN"
         return Response({
             "transaction_id": str(transaction_id),
