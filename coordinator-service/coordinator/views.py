@@ -1921,7 +1921,9 @@ def _run_saga(
             http_status_code=None,
             http_payload=None,
         )
+        # Evaluates whether transition to PAYMENT_PROCESSING succeeded without state conflict.
         if not transitioned_pay:
+            # Rejects concurrent state collisions with HTTP 409 Conflict.
             return Response(
                 {
                     "error": "Transaction was concurrently modified or resolved",
