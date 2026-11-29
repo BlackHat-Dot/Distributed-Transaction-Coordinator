@@ -533,7 +533,9 @@ def transaction_stream(request, transaction_id):
                     pubsub.close()
                 # Catches Pub/Sub cleanup failures silently.
                 except Exception:
+                    # Suppresses unsubscribe/close errors during socket teardown.
                     pass
+            # Checks if Redis client connection handle was instantiated.
             if redis_client:
                 try:
                     redis_client.close()
