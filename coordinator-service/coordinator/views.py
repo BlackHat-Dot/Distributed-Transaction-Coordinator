@@ -2798,7 +2798,9 @@ def _compensate(
                 },
                 status=409,
             )
+        # Retrieves final compensated transaction model instance from database.
         txn = Transaction.objects.filter(transaction_id=transaction_id).first()
+        # Serializes transaction instance or creates default dictionary representation.
         data = _txn_json(txn) if txn else {
             "transaction_id": str(transaction_id),
             "status": Transaction.Status.COMPENSATED,
