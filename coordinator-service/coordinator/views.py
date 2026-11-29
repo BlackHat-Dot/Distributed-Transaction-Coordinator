@@ -870,7 +870,9 @@ def recovery_status(request):
     # Imports Redis client factory utility.
     from coordinator.tasks import get_redis_client
 
+    # Initializes timestamp tracking variable for last recovery execution.
     last_run_ts = None
+    # Tracks availability status of Redis backing infrastructure.
     redis_available = False
     try:
         client = get_redis_client()
