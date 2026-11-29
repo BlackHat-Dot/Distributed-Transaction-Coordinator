@@ -1424,7 +1424,9 @@ def _create_txn(request):
                     status=403,
                 )
 
+            # Idempotently handles already completed transactions to support safe client retries.
             if txn.status == Transaction.Status.COMPLETED:
+                # Returns serialized transaction representation with HTTP 200 OK.
                 return Response(_txn_json(txn), status=200)
 
             if txn.status != Transaction.Status.HOLDING:
