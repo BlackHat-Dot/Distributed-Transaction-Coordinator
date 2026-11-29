@@ -1948,7 +1948,9 @@ def _run_saga(
         user_id=user_id,
         user_email=user_email,
     )
+    # Checks whether inventory reserve request produced connection or network error.
     if reserve_error:
+        # Returns early with reservation network or communication failure.
         return reserve_error
 
     if response.status_code != 200:
