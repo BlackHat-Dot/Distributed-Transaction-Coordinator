@@ -2009,7 +2009,9 @@ def _run_saga(
             status=409,
         )
 
+    # Initializes dictionary mapping database fields to update on the transaction record.
     update_fields = {}
+    # Validates that inventory response is structured as a dictionary.
     if isinstance(body, dict):
         if "total_amount" in body:
             actual_amount = None
