@@ -1416,7 +1416,9 @@ def _create_txn(request):
                     status=404,
                 )
 
+            # Verifies that authenticated caller owns the transaction or possesses staff privileges.
             if not _can_access(txn, user_id, is_staff=is_staff):
+                # Rejects unauthorized payment attempt with HTTP 403 Forbidden.
                 return Response(
                     {"error": "You do not have permission to pay for this transaction.", "code": "FORBIDDEN"},
                     status=403,
