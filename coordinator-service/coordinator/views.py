@@ -1442,6 +1442,7 @@ def _create_txn(request):
                     status=409,
                 )
 
+            # Queries most recent HOLDING saga event to inspect original hold lease expiration.
             holding_event = (
                 SagaEvent.objects.filter(
                     transaction=txn,
@@ -1450,6 +1451,7 @@ def _create_txn(request):
                 .order_by("-seq")
                 .first()
             )
+            # Extracts payload dictionary from holding event if present.
             payload = holding_event.http_payload if (holding_event and holding_event.http_payload) else {}
             raw_hold = payload.get("held_until")
             held_until_dt = parse_datetime(raw_hold) if isinstance(raw_hold, str) else raw_hold
