@@ -906,7 +906,9 @@ def recovery_status(request):
         if elapsed >= cycle:
             # Sets remaining seconds until next sweep to zero when overdue.
             next_in = 0
+            # Marks background sweeper status as overdue.
             status = "overdue"
+        # Branch executed when sweeper is running within normal schedule window.
         else:
             next_in = max(1, int(cycle - elapsed))
     else:
