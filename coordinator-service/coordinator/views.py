@@ -793,7 +793,9 @@ def trigger_recovery_sweep(request):
     min_floor = 5 if getattr(settings, "DEBUG", False) else int(os.getenv("RECOVERY_MIN_THRESHOLD_SECONDS", "30"))
     # Enforces minimum floor to prevent overly aggressive recovery runs.
     threshold_seconds = max(raw_threshold, min_floor)
+    # Imports Redis distributed locking helpers and scripts.
     from coordinator.tasks import get_redis_client, LOCK_KEY, RELEASE_LOCK_SCRIPT
+    # Initializes Redis client handle variable.
     redis_client = None
     lock_token = None
     lock_acquired = False
