@@ -2545,10 +2545,12 @@ def _finish_payment(transaction_id, payment_data, payment_status_code=200, seat_
                 "transaction_id": str(transaction_id),
                 "status": Transaction.Status.COMPLETED,
             }
+            # Attaches downstream payment and inventory confirmation details to response dictionary.
             data.update({
                 "payment_response": payment_data,
                 "inventory_response": confirm_json,
             })
+            # Returns HTTP 200 OK with complete transaction booking details.
             return Response(data)
 
         # Transport failure or gateway errors after retries: leave in PAYMENT_PROCESSING for recovery sweep
