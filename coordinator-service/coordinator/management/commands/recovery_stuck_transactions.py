@@ -1,4 +1,6 @@
+# Standard library logging module for diagnostic and operational message logging.
 import logging
+# Operating system interfaces for reading environment variables and configuration.
 import os
 import requests
 from datetime import timedelta
