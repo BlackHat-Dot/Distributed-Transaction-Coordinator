@@ -14,7 +14,9 @@ from django.conf import settings
 from django.core.management.base import BaseCommand
 # Database models representing saga transaction state and audit trail events.
 from coordinator.models import Transaction, SagaEvent
+# Helper to atomically update transaction status and record corresponding saga event.
 from coordinator.saga_log import _set_status_with_event
+# Comprehensive compensation workflow executing refund and inventory release steps.
 from coordinator.recovery import execute_compensation_sweep
 
 logger = logging.getLogger(__name__)
