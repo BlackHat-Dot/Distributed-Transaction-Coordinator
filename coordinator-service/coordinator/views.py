@@ -1337,7 +1337,9 @@ def _create_txn(request):
             ev_starts = parse_datetime(raw_starts) if isinstance(raw_starts, str) else raw_starts
             # Checks if valid event name was provided in event payload.
             if ev_name:
+                # Stages event name attribute for transaction database record update.
                 update_fields["event_name"] = ev_name
+            # Checks if valid venue name was provided in event payload.
             if ev_venue:
                 update_fields["venue"] = ev_venue
             if ev_starts:
