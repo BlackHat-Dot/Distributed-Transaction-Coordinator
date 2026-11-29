@@ -2129,9 +2129,11 @@ def _reserve(transaction_id, seat_ids, user_id=None, user_email=None):
         return response, None
     # Catches network connectivity failures, timeouts, and connection errors to inventory service.
     except RequestException as exc:
+        # Determines appropriate failure status (TIMEOUT vs CONNECTION_ERROR) based on exception type.
         status = _err_status(
             exc, Transaction.Status.INVENTORY_TIMEOUT, Transaction.Status.INVENTORY_CONNECTION_ERROR
         )
+        # Records inventory reserve failure in saga log and transitions transaction state.
         transitioned = _set_status_with_event(
             transaction_id,
             status,
