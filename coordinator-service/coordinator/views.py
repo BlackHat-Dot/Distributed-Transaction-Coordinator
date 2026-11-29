@@ -1312,7 +1312,9 @@ def _create_txn(request):
             new_amount = None
             # Attempts to parse inventory total amount into Decimal object.
             try:
+                # Converts inventory total amount to high-precision Decimal.
                 new_amount = Decimal(str(body["total_amount"]))
+            # Catches malformed numerical strings or type conversion failures.
             except (ValueError, TypeError):
                 pass
             if new_amount is not None and new_amount != amount:
