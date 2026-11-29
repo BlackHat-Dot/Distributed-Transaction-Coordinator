@@ -1734,7 +1734,9 @@ def _create_txn(request):
 # Handles GET requests to list transactions with pagination, filtering, and IDOR isolation.
 def _list_txns(request):
     """List transactions with pagination, filtering, and IDOR scoping."""
+    # Resolves caller authentication identity, user identifier, and staff role permissions.
     is_authenticated, auth_user_id, is_staff = _get_caller(request)
+    # Checks whether caller is authenticated before serving transaction listings.
     if not is_authenticated:
         return Response(
             {"error": "Authentication required.", "code": "AUTHENTICATION_REQUIRED"},
