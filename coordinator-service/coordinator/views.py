@@ -1371,7 +1371,9 @@ def _create_txn(request):
 
         # Evaluates whether any staged metadata attributes need persisting to transaction record.
         if update_fields:
+            # Sets update timestamp to current database timestamp.
             update_fields["updated_at"] = Now()
+            # Atomically updates transaction attributes matching staged update fields.
             Transaction.objects.filter(transaction_id=tx_id).update(**update_fields)
 
         held_until = body.get("held_until") if body else None
