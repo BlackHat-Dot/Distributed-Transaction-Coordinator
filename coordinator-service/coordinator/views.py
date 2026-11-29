@@ -1085,6 +1085,7 @@ def _check_body(request):
 
     # Dynamically allows coordinator fault-injection parameter when chaos testing is enabled.
     if _faults_on():
+        # Permits coordinator chaos injection parameter in allowed fields set.
         allowed_fields |= {
             "coordinator"
         }
@@ -1095,6 +1096,7 @@ def _check_body(request):
         if field not in allowed_fields
     ]
 
+    # Checks whether any unpermitted fields were detected in request body.
     if invalid_fields:
         return None, None, None, Response(
             {
