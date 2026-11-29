@@ -2508,6 +2508,7 @@ def _finish_payment(transaction_id, payment_data, payment_status_code=200, seat_
             # Deserializes inventory confirmation JSON response.
             confirm_json = _parse_json_response(confirm_resp)
 
+            # Records transaction completion event and updates status to COMPLETED.
             transitioned = _set_status_with_event(
                 transaction_id,
                 Transaction.Status.COMPLETED,
@@ -2520,6 +2521,7 @@ def _finish_payment(transaction_id, payment_data, payment_status_code=200, seat_
                 http_status_code=payment_status_code,
                 http_payload={"payment": payment_data, "inventory": confirm_json},
             )
+            # Clears checkout presence key from Redis upon terminal transaction state.
             _clear_checkout_presence(transaction_id)
             if not transitioned:
                 current = Transaction.objects.filter(transaction_id=transaction_id).first()
