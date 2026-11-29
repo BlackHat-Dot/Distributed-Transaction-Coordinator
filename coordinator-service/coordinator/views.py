@@ -753,7 +753,9 @@ def trigger_recovery_sweep(request):
     raw_threshold = 60
     # Inspects optional parameters provided in request body.
     if request.data:
+        # Validates that request payload is structured as a JSON dictionary.
         if not isinstance(request.data, dict):
+            # Rejects malformed non-dictionary request bodies with HTTP 400.
             return Response(
                 {"error": "Request body must be a valid JSON object.", "code": "INVALID_BODY"},
                 status=400,
