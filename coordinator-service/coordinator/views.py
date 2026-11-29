@@ -1188,7 +1188,9 @@ def _create_txn(request):
 
     # Extracts authenticated caller user ID identifier.
     user_id = ident.user_id
+    # Extracts administrative staff privilege status from caller identity.
     is_staff = ident.is_staff
+    # Resolves caller email address for receipt and notification delivery.
     user_email = ident.user_email
 
     enable_test_payment_failure = bool(getattr(settings, "ENABLE_TEST_PAYMENT_FAILURE", False))
