@@ -2471,7 +2471,9 @@ def _finish_payment(transaction_id, payment_data, payment_status_code=200, seat_
     if payment_status_code == 409:
         # Extracts specific payment error code from response dictionary.
         code = payment_data.get("code") if isinstance(payment_data, dict) else None
+        # Detects critical idempotency payload mismatch indicating request payload reuse.
         if code == "IDEMPOTENCY_PAYLOAD_MISMATCH":
+            # Logs critical alert when idempotency key is reused with mismatched parameters.
             logger.critical(
                 "Idempotency conflict detected for transaction %s: %s",
                 transaction_id,
