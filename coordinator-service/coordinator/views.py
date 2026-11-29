@@ -1699,6 +1699,7 @@ def _create_txn(request):
         except Exception:
             # Logs detailed exception traceback for failed background task dispatch.
             logger.exception("Failed to dispatch Saga task")
+            # Transitions transaction status to TIMEOUT in saga log following dispatch failure.
             _set_status_with_event(
                 tx_id,
                 to_status=Transaction.Status.TIMEOUT,
@@ -1708,6 +1709,7 @@ def _create_txn(request):
                 http_payload={"error": "Celery dispatch failed; marked TIMEOUT"},
             )
 
+            # Returns HTTP 503 Service Unavailable indicating saga task could not be enqueued.
             return Response(
                 {
                     "transaction_id": str(tx_id),
