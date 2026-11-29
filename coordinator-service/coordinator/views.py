@@ -2125,7 +2125,9 @@ def _reserve(transaction_id, seat_ids, user_id=None, user_email=None):
             headers=headers,
             timeout=REQUEST_TIMEOUT,
         )
+        # Returns successful HTTP response and None error tuple.
         return response, None
+    # Catches network connectivity failures, timeouts, and connection errors to inventory service.
     except RequestException as exc:
         status = _err_status(
             exc, Transaction.Status.INVENTORY_TIMEOUT, Transaction.Status.INVENTORY_CONNECTION_ERROR
