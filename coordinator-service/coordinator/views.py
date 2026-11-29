@@ -749,7 +749,9 @@ def trigger_recovery_sweep(request):
     
     # Initializes string buffer to capture output generated during sweep execution.
     out = io.StringIO()
+    # Defaults crash recovery age threshold to 60 seconds.
     raw_threshold = 60
+    # Inspects optional parameters provided in request body.
     if request.data:
         if not isinstance(request.data, dict):
             return Response(
