@@ -502,7 +502,9 @@ def transaction_stream(request, transaction_id):
                                 "is_terminal": True,
                                 "needs_recovery": db_txn.status in Transaction.RECOVERABLE_STATUSES,
                             })
+                            # Emits terminal state event retrieved from fallback database poll.
                             yield f"data: {term_msg}\n\n"
+                            # Exits loop following confirmed terminal state discovery.
                             break
 
 
