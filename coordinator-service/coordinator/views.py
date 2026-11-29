@@ -1222,8 +1222,10 @@ def _create_txn(request):
         )
         # Checks if price calculation or seat availability lookup produced an error.
         if price_error:
+            # Returns pricing error response immediately to caller.
             return price_error
 
+        # Computes total count of seats being held in reservation.
         quantity = len(seat_ids)
         # Atomically creates initial transaction record with status STARTED and requested seat identifiers before contacting downstream services.
         created, dup_response = _create_transaction(
