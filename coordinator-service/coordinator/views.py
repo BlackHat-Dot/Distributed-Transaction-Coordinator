@@ -1826,6 +1826,7 @@ def _list_txns(request):
     # Serializes transaction model instances into client-facing JSON dictionaries.
     data = [_txn_json(t) for t in txs]
 
+    # Returns paginated results collection with count, limit, offset, and HTTP 200.
     return Response({
         "count": total_count,
         "limit": limit,
@@ -1839,6 +1840,7 @@ def _list_txns(request):
 # =============================================================================
 
 # verified
+# Core distributed Saga orchestrator coordinating two-phase commits across Inventory, Payment, and Ticket services.
 def _run_saga(
     transaction_id,
     seat_ids=None,
