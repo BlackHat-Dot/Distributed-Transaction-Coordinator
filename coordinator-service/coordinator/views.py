@@ -1282,7 +1282,9 @@ def _create_txn(request):
 
         # Validates that inventory reservation response contains dictionary structure with held_until expiry.
         if not isinstance(body, dict) or not body.get("held_until"): 
+            # Releases held inventory when upstream response lacks reservation expiry timestamp.
             _release_inventory(tx_id, reason="missing held_until")
+            # Records inventory reserve failure in saga log due to missing hold expiry.
             _set_status_with_event(
                 tx_id,
                 Transaction.Status.INVENTORY_RESERVE_FAILED,
