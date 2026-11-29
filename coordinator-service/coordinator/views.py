@@ -1256,7 +1256,9 @@ def _create_txn(request):
             # Returns inventory reservation error response to client.
             return reserve_error
 
+        # Deserializes JSON response payload from inventory reservation service.
         body = _parse_json_response(response)
+        # Inspects downstream inventory response status for non-200 failure codes.
         if response.status_code != 200:
             _release_inventory(tx_id, reason="on reserve non-200")
             _set_status_with_event(
