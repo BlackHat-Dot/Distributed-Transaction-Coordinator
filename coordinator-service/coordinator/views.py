@@ -2818,7 +2818,9 @@ def _compensate(
         return Response(data, status=200)
 
     # Partial or complete failure during compensation
+    # Selects relevant failure payload from refund or release responses.
     err_payload = refund_data if not refund_ok else release_data
+    # Fallback check to construct error payload from transport exceptions.
     if not err_payload and (refund_transport_error or release_transport_error):
         err_payload = {"error": str(refund_transport_error or release_transport_error)}
 
