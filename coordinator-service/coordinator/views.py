@@ -991,8 +991,10 @@ def _get_prices(seat_ids=None, transaction_id=None):
             # Formats comma-separated human-readable seat designators combining row and number.
             resolved_seat_numbers = ", ".join(f"{seat.get('row', '')}{seat.get('seat_number', '')}" for seat in seats_list)
 
+            # Returns computed price and resolved seat details with null error.
             return total_amount, resolved_seat_ids, resolved_seat_numbers, None
         
+        # Returns HTTP 404 when one or more seat IDs could not be resolved by Inventory.
         return None, None, None, Response(
             {
                 "error": "One or more requested seats could not be found in inventory.",
