@@ -2243,9 +2243,11 @@ def _charge(
     except Exception:
         # Ensures checkout presence key is reliably cleared from Redis upon saga completion or unexpected exception handling.
         _clear_checkout_presence(transaction_id)
+        # Re-raises error after guaranteed presence key deletion.
         raise
 
 # verified
+# Dispatches HTTP charge request to Payment service and resolves uncertain outcomes.
 def _do_charge(
     transaction_id,
     amount,
