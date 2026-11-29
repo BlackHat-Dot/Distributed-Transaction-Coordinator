@@ -2663,7 +2663,9 @@ def _compensate(
             )
             # Checks if payment void request returned HTTP 200 OK.
             if void_resp.status_code == 200:
+                # Deserializes JSON response from payment void endpoint.
                 v_data = _parse_json_response(void_resp)
+                # Inspects void response to verify if payment was actually charged.
                 if v_data and v_data.get("status") == "CHARGED":
                     was_charged = True
                 void_ok = True
