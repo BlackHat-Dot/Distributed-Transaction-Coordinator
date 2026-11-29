@@ -846,7 +846,9 @@ def trigger_recovery_sweep(request):
         if redis_client and lock_acquired and lock_token:
             # Protects Redis lock release script execution against exceptions.
             try:
+                # Executes atomic Lua unlock script to release lock token safely.
                 redis_client.eval(RELEASE_LOCK_SCRIPT, 1, LOCK_KEY, lock_token)
+            # Catches unlock script execution exceptions.
             except Exception as exc:
                 logger.error("Failed to release lock '%s': %s", LOCK_KEY, exc)
     return Response({
