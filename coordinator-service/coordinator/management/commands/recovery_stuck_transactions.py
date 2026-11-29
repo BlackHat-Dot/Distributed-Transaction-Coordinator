@@ -29,7 +29,9 @@ PAYMENT_BASE_URL = os.getenv("PAYMENT_SERVICE_URL", "http://127.0.0.1:8001").rst
 
 # Endpoint for querying payment charge status for a given transaction.
 PAYMENT_CHECK_URL = f"{PAYMENT_BASE_URL}/payments/check/"
+# Endpoint for voiding or canceling an uncaptured payment authorization.
 PAYMENT_VOID_URL = f"{PAYMENT_BASE_URL}/payments/void/"
+# Endpoint for querying seat reservation status for a given transaction.
 INVENTORY_CHECK_URL = f"{INVENTORY_BASE_URL}/reserve/check/"
 INVENTORY_CONFIRM_URL = f"{INVENTORY_BASE_URL}/seats/confirm/"
 REQUEST_CONNECT_TIMEOUT = float(os.getenv("REQUEST_CONNECT_TIMEOUT", "2.0"))
