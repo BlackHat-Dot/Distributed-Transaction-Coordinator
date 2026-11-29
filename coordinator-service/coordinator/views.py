@@ -1487,7 +1487,9 @@ def _create_txn(request):
                     )
                 # Stores expired transaction ID to trigger post-transaction inventory release.
                 expired_tid = txn.transaction_id
+            # Proceeds with payment processing when hold has not expired.
             else:
+                # Extracts canonical transaction identifier from active reservation model.
                 tx_id = txn.transaction_id
                 seat_ids = txn.seat_ids
                 amount = txn.amount
