@@ -842,7 +842,9 @@ def trigger_recovery_sweep(request):
                 pass
     # Guaranteed cleanup block to ensure distributed lock is released.
     finally:
+        # Verifies that distributed mutex was acquired before attempting release.
         if redis_client and lock_acquired and lock_token:
+            # Protects Redis lock release script execution against exceptions.
             try:
                 redis_client.eval(RELEASE_LOCK_SCRIPT, 1, LOCK_KEY, lock_token)
             except Exception as exc:
