@@ -2676,7 +2676,9 @@ def _compensate(
             # Sets void_ok to False when network error interrupts void attempt.
             void_ok = False
 
+        # Checks if void failed and payment was not confirmed charged to avoid unfenced release.
         if not void_ok and not was_charged:
+            # Logs warning for failed void fence and defers seat release to recovery sweep.
             logger.warning(
                 "Payment void failed for tx %s during compensation; aborting seat release to prevent unfenced release.",
                 transaction_id,
