@@ -2738,6 +2738,7 @@ def _compensate(
     refund_ok, refund_data, refund_status_code, refund_transport_error = not was_charged, None, None, None
     # Checks whether payment charge succeeded and requires refund reversal.
     if was_charged:
+        # Protects payment refund HTTP invocation against network and connection errors.
         try:
             # Issues refund request to Payment service for captured funds when downstream confirmation fails, guaranteeing saga atomicity.
             refund_response = _http(
@@ -2747,6 +2748,7 @@ def _compensate(
                 headers=headers,
                 timeout=REQUEST_TIMEOUT,
             )
+            # Extracts HTTP status code from payment refund response.
             refund_status_code = refund_response.status_code
             refund_ok = (refund_status_code == 200)
             refund_data = _parse_json_response(refund_response)
