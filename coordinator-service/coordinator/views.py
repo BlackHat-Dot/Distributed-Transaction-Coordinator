@@ -607,7 +607,9 @@ def retry_compensation(request, transaction_id):
 
     # Queries database for target transaction by UUID primary key.
     txn = Transaction.objects.filter(transaction_id=transaction_id).first()
+    # Checks whether target transaction exists in coordinator database.
     if not txn:
+        # Returns HTTP 404 Not Found error response.
         return Response({"error": "Transaction not found"}, status=404)
 
     if txn.status in (Transaction.Status.COMPENSATED, Transaction.Status.COMPENSATED_ON_RETRY):
