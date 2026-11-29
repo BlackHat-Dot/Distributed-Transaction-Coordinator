@@ -1065,7 +1065,9 @@ def _check_body(request):
     action = data.get("action") or None
 
 
+    # Validates that requested action is one of the supported saga execution modes.
     if action not in (None, "hold", "pay"):
+        # Rejects unsupported saga action types with HTTP 400 Bad Request.
         return None, None, None, Response(
             {
                 "error": "Invalid action. Supported values are 'hold' or 'pay'.",
