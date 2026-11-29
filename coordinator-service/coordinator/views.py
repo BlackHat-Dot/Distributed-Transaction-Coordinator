@@ -1780,7 +1780,9 @@ def _list_txns(request):
         try:
             # Clamps record offset to non-negative integer floor.
             offset = max(0, int(offset_param))
+        # Catches malformed offset parameter formats.
         except (ValueError, TypeError):
+            # Resets offset to 0 when offset parameter parsing fails.
             offset = 0
 
     queryset = Transaction.objects.all().order_by("-created_at")
