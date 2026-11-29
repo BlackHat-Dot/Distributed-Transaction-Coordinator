@@ -1578,6 +1578,7 @@ def _create_txn(request):
             except Exception:
                 # Logs detailed error traceback for failed Celery saga task enqueue.
                 logger.exception("Failed to dispatch Saga task for pay action")
+                # Marks transaction status as TIMEOUT in saga log following task queue failure.
                 transitioned = _set_status_with_event(
                     tx_id,
                     to_status=Transaction.Status.TIMEOUT,
@@ -1586,6 +1587,7 @@ def _create_txn(request):
                     http_status_code=None,
                     http_payload={"error": "Celery dispatch failed; marked TIMEOUT"},
                 )
+                # Evaluates whether timeout transition succeeded before triggering inventory rollback.
                 if transitioned:
                     # Gracefully rolls back transaction status to TIMEOUT and releases held inventory if Celery broker queue submission fails.
                     _release_inventory(tx_id, reason="celery dispatch failed")
