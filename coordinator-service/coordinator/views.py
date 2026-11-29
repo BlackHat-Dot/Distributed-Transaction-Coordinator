@@ -1408,7 +1408,9 @@ def _create_txn(request):
         with transaction.atomic():
             # Acquires pessimistic database row lock (SELECT FOR UPDATE) to serialize concurrent payment attempts for the same transaction.
             txn = Transaction.objects.select_for_update().filter(transaction_id=pay_tid).first()
+            # Validates that target transaction exists in database.
             if not txn:
+                # Rejects nonexistent transaction with HTTP 404 Not Found.
                 return Response(
                     {"error": "Transaction not found.", "code": "TRANSACTION_NOT_FOUND"},
                     status=404,
