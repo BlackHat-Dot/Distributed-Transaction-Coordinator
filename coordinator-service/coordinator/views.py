@@ -1672,6 +1672,7 @@ def _create_txn(request):
         try:
             # Imports asynchronous Celery saga execution task.
             from .tasks import execute_saga_task
+            # Enqueues asynchronous background task to execute saga orchestration steps.
             execute_saga_task.delay(
                 str(tx_id),
                 seat_ids=seat_ids,
@@ -1680,6 +1681,7 @@ def _create_txn(request):
                 user_email=user_email,
                 simulate_decline=simulate_decline,
             )
+            # Returns HTTP 202 Accepted with polling URLs for tracking background execution.
             return Response(
                 {
                     "transaction_id": str(tx_id),
