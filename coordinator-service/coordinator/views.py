@@ -2697,7 +2697,9 @@ def _compensate(
     # 1. Release inventory
     # Initializes inventory release result tracking variables.
     release_ok, release_data, release_status_code, release_transport_error = False, None, None, None
+    # Wraps inventory release HTTP request in exception handler.
     try:
+        # Calls Inventory service release endpoint to cancel seat reservations.
         release_response = _http(
             "POST",
             INVENTORY_RELEASE_URL,
