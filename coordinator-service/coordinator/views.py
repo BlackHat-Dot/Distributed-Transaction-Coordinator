@@ -493,7 +493,9 @@ def transaction_stream(request, transaction_id):
                         last_db_check = now
                         # Queries database for latest transaction state snapshot.
                         db_txn = Transaction.objects.filter(transaction_id=transaction_id).first()
+                        # Evaluates if database state has reached terminal completion.
                         if db_txn and db_txn.status in terminal_statuses:
+                            # Encodes terminal state payload found in database.
                             term_msg = json.dumps({
                                 "transaction_id": str(db_txn.transaction_id),
                                 "status": db_txn.status,
