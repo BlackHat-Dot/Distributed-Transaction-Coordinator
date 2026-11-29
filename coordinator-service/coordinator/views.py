@@ -1889,7 +1889,9 @@ def _run_saga(
                     "transaction_id": str(transaction_id),
                 },
             )
+            # Checks if atomic transition to INVENTORY_RESERVED succeeded without concurrent status changes.
             if not transitioned:
+                # Rejects concurrent conflict when advancing transaction to reserved state with HTTP 409.
                 return Response(
                     {
                         "error": "Transaction is already being processed or is not in an eligible state for payment.",
