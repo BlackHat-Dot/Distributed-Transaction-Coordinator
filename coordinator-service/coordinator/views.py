@@ -2142,7 +2142,9 @@ def _reserve(transaction_id, seat_ids, user_id=None, user_email=None):
             http_status_code=None, # explains no http response arrived
             http_payload={"error": str(exc)},
         )
+        # Checks whether atomic failure state transition succeeded without concurrent race.
         if not transitioned:
+            # Rejects concurrent transaction modification race with HTTP 409 Conflict.
             return None, Response(
                 {
                     "error": "Transaction was concurrently modified or resolved",
