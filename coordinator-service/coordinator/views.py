@@ -1932,6 +1932,7 @@ def _run_saga(
                 },
                 status=409,
             )
+        # Dispatches payment charge request to downstream Payment service.
         return _charge(
             transaction_id,
             amount,
@@ -1940,6 +1941,7 @@ def _run_saga(
             user_email=user_email,
         )
 
+    # Dispatches seat reservation request to downstream Inventory service.
     response, reserve_error = _reserve(
         transaction_id,
         seat_ids,
