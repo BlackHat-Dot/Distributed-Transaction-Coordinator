@@ -64,6 +64,7 @@ def ready_check(request):
     db_ok = False
     redis_ok = False
     try:
+        # Actively executes a lightweight SELECT 1 SQL query to confirm database pool availability before accepting traffic.
         connection.ensure_connection()
         with connection.cursor() as cursor:
             cursor.execute("SELECT 1")
@@ -72,6 +73,7 @@ def ready_check(request):
         logger.warning("Database readiness check failed: %s", e)
 
     try:
+        # Sends a heartbeat ping to Redis to verify distributed lock and session cache availability.
         r = get_redis_client()
         if r is not None and r.ping():
             redis_ok = True
@@ -103,6 +105,7 @@ def event_list(request):
 
     Instead, prefetch_related executes separate queries and links them in Python memory.
     """
+    # Batches seat queries via prefetch_related to load all event seating layouts without triggering N+1 database queries.
     events = Event.objects.all().prefetch_related("seats")
     serializer = EventSerializer(events, many=True, context={"request": request})
 
@@ -118,6 +121,7 @@ def seat_list(request):
 
     # PERF-02: Seed demo seats once per process in DEBUG mode if table is empty
     if getattr(settings, "DEBUG", False) and not getattr(settings, "_SEATS_SEEDED", False):
+        # Seeds initial stadium tiers (Rows A, B, C) during local development to provide instant catalog data for manual testing.
         if Seat.objects.count() == 0:
             event = Event.objects.first()
 
@@ -147,6 +151,7 @@ def seat_list(request):
         except (ValueError, TypeError):
             return Response({"error": "event_id must be an integer"}, status=400)
     seats = seats.order_by("id")
+    # Serializes public seat states, dynamically stripping buyer identities and projecting expired holds as AVAILABLE.
     serializer = PublicSeatSerializer(seats, many=True, context={"request": request})
     return Response(serializer.data)
 
@@ -160,6 +165,7 @@ def seat_pricing(request):
     Returns: JSON array of matching Seat objects.
     Called exclusively by Coordinator to resolve server-side pricing before booking.
     """
+    # Restricts pricing queries exclusively to the Coordinator service to guarantee server-side pricing integrity.
     auth_err, _ = _verify_internal_service_key(request)
     if auth_err:
         return auth_err
@@ -177,6 +183,7 @@ def seat_pricing(request):
         if type(s) is not int or isinstance(s, bool):
             return Response({"error": "seat_ids must be a list of integers"}, status=400)
 
+    # Eliminates duplicate seat queries while preserving order before fetching seat prices from the database.
     target_ids = list(dict.fromkeys(seat_ids))
     if len(target_ids) > 50:
         return Response({"error": "Cannot request pricing for more than 50 seats at once", "code": "MAX_SEATS_EXCEEDED"}, status=400)
@@ -187,6 +194,7 @@ def seat_pricing(request):
     # but because many=True DRF wraps SeatSerializer inside a ListSerializer,
     # it save the variable pointer: self.instance = seats,
     # it sits idle, waiting for instructions.
+    # Wraps seats in InternalSeatSerializer to extract exact pricing and coordinate data for the Coordinator.
     serializer = InternalSeatSerializer(seats, many=True)
 
     # .data is a Python @property:
@@ -220,6 +228,7 @@ def reserve_seat(request):
     transaction_id = supplied_tid
 
     from inventory.middleware import set_correlation_id
+    # Binds the incoming saga transaction UUID to thread context to trace the reservation across all downstream log events.
     set_correlation_id(str(transaction_id))
 
     # Authentication isn't required, coordinator already verified.
@@ -239,6 +248,7 @@ def reserve_seat(request):
     try:
         with transaction.atomic():
             # CONC-01: Acquire transaction-scoped advisory lock on user_id to serialize hold checks per user
+            # Acquires a PostgreSQL transaction-scoped advisory lock on the buyer's user ID to serialize concurrent hold quota checks.
             if connection.vendor == "postgresql":
                 with connection.cursor() as cursor:
                     cursor.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", [f"user_hold:{user_id}"])
@@ -252,6 +262,7 @@ def reserve_seat(request):
 
             if max_user_holds:
                 # Idempotency guard: exclude seats already held by this transaction so retries do not double-count against the user's quota.
+                # Computes the buyer's current unexpired active holds while excluding the current transaction to allow idempotent retries.
                 active_holds = Seat.objects.filter(
                     user_id=user_id,
                     status=Seat.Status.HELD,
@@ -271,6 +282,7 @@ def reserve_seat(request):
                     )
 
             # PASS 1: Single validation & pricing pass
+            # PASS 1: Validates that all requested seats are unbooked, unheld, or already owned by the current transaction before mutating state.
             booked_by_tx = 0
             total_amount = 0
 
@@ -316,6 +328,7 @@ def reserve_seat(request):
 
             if booked_by_tx == len(seats):
                 # If ALL requested seats are BOOKED by this transaction, return idempotent success matching normal reserve shape
+                # Idempotency fast-path: returns 200 OK immediately if all requested seats are already confirmed for this transaction.
                 return Response(
                     {
                         "message": f"{len(seats)} Seats reserved",
@@ -337,6 +350,7 @@ def reserve_seat(request):
                 )
 
             # PASS 2: Mutation pass (apply holds in database)
+            # PASS 2: Computes new hold expiration deadline (now + 10 mins) and commits physical seat leases to the database.
             held_until_dt = now + get_hold_duration()
 
             for seat in seats:
@@ -356,6 +370,7 @@ def reserve_seat(request):
                 seat.save(update_fields=["status", "held_until", "held_by_transaction_id", "user_id", "user_email"])
 
                 # update_or_create used instead of get_or_create
+                # Upserts the reservation journal record to RESERVED status, recording transaction UUID and user audit details.
                 Reservation.objects.update_or_create(
                     seat=seat,
                     transaction_id=transaction_id,
@@ -368,6 +383,7 @@ def reserve_seat(request):
                 )
 
             event_data = None
+            # Attaches an event metadata snapshot (name, venue, start time) to the response for coordinator ticket generation.
             if seats and getattr(seats[0], "event", None):
                 ev = seats[0].event
                 event_data = {
@@ -416,10 +432,12 @@ def confirm_seat(request):
     if not transaction_id:
         return Response({"error": "transaction_id is required"}, status=400)
     from inventory.middleware import set_correlation_id
+    # Binds the incoming saga transaction UUID to thread context to trace the reservation across all downstream log events.
     set_correlation_id(str(transaction_id))
 
     try:
         with transaction.atomic():
+            # Acquires pessimistic row-level locks on requested seats ordered by ID to eliminate deadlock risk during confirmation.
             seats = list(Seat.objects.select_for_update().select_related("event").filter(id__in=seat_ids).order_by('id'))
 
             if len(seats) != len(seat_ids):
@@ -455,6 +473,7 @@ def confirm_seat(request):
                     )
 
                 seat_held = _ensure_aware(seat.held_until)
+                # Verifies that seat holds have not expired before confirming payment, rejecting timed-out leases with 409 HOLD_EXPIRED.
                 if seat_held and seat_held <= now and seat.status != Seat.Status.BOOKED:
                     return Response(
                         {
@@ -475,6 +494,7 @@ def confirm_seat(request):
                     seat_id__in=[s.id for s in already_booked_seats],
                     status=Reservation.Status.BOOKED,
                 ).count()
+                # Validates reservation journal consistency: forces transaction rollback if reservation rows do not match physical seat states.
                 if booked_res_count != len(already_booked_seats):
                     transaction.set_rollback(True)
                     return Response(
@@ -506,6 +526,7 @@ def confirm_seat(request):
                         status=409,
                     )
 
+                # Permanently transitions seats to BOOKED and clears the ephemeral held_until timestamp upon verified payment confirmation.
                 Seat.objects.filter(id__in=[s.id for s in expected_to_book_seats]).update(
                     status=Seat.Status.BOOKED,
                     held_until=None,
@@ -526,6 +547,7 @@ def confirm_seat(request):
 @throttle_classes([ReleaseRateThrottle, ReleaseAnonRateThrottle])
 def release_seat(request):
     # 1. Staff key check (Full admin override)
+    # Evaluates tripartite authorization (staff override, coordinator internal key, or authenticated buyer JWT) to permit release.
     is_staff = _is_staff_request(request)
 
     # 2. Internal service key check (Coordinator Saga rollback)
@@ -556,6 +578,7 @@ def release_seat(request):
     try:
         eligible_statuses = (Reservation.Status.RESERVED, Reservation.Status.BOOKED)
 
+        # Identifies active reservation rows for the transaction before acquiring database locks to minimize lock contention duration.
         candidate_res = list(Reservation.objects.filter(transaction_id=transaction_id, status__in=eligible_statuses))
         if not candidate_res:
             return Response(
@@ -591,6 +614,7 @@ def release_seat(request):
                         )
 
                 # Fail fast 2: Regular user attempting to release confirmed/booked ticket
+                # Prevents regular buyers from cancelling confirmed tickets; refunds and post-booking cancellations strictly require staff authorization.
                 if not (is_staff or is_internal) and r.status == Reservation.Status.BOOKED:
                     return Response(
                         {
@@ -623,6 +647,7 @@ def release_seat(request):
             seat_ids = [r.seat_id for r in active_res if r.seat_id]
 
             rel_reason = "COORDINATOR_COMPENSATED" if (is_staff or is_internal) else "USER_CANCELLED"
+            # Updates reservation audit journal to RELEASED with reason COORDINATOR_COMPENSATED or USER_CANCELLED for immutable audit trails.
             Reservation.objects.filter(id__in=[r.id for r in active_res]).update(
                 status=Reservation.Status.RELEASED,
                 released_reason=rel_reason,
@@ -690,6 +715,7 @@ def check_reservation(request):
 
     # Double-booking prevention
     if any(r.status == Reservation.Status.BOOKED for r in reservations):
+        # Detects seat reallocation: returns FORFEITED if a physical seat was re-held by a different transaction following an expired lease.
         if any(r.seat and r.seat.held_by_transaction_id and str(r.seat.held_by_transaction_id) != str(transaction_id) for r in reservations):
             return Response({
                 "status": "FORFEITED",
@@ -724,6 +750,7 @@ def check_reservation(request):
 
     # If any seat hold in this transaction was released, find the first released record
     # and return RELEASED status along with its specific reason (or UNKNOWN_LEGACY for old rows).
+    # Returns ground-truth RELEASED status and specific forensic release reason to the Coordinator for saga compensation decisions.
     if any(r.status == Reservation.Status.RELEASED for r in reservations):
         rel_r = next(r for r in reservations if r.status == Reservation.Status.RELEASED)
         resp_data = {
@@ -793,6 +820,7 @@ def reset_seats(request):
         rows_affected = updated_seats + updated_booked
 
         who = "staff" if _is_staff_request(request) else "unauthenticated"
+        # Emits structured security audit log recording who executed the administrative venue seat reset and how many rows were affected.
         logger.info(
             "AUDIT: reset_seats executed by who=%s, event_id=%s, rows_affected=%s, before_counts=%s",
             who,
@@ -832,5 +860,6 @@ def get_session_token(request):
     token = issue_signed_session_id()
     resp = Response({"session_id": token}, status=200)
     resp["X-Session-ID"] = token
+    # Sets an HttpOnly, SameSite=Lax cookie containing the signed session token to preserve client identity across page refreshes.
     resp.set_cookie("dtc_anon_sid", token, max_age=86400 * 30, httponly=True, samesite="Lax")
     return resp

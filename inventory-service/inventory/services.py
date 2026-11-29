@@ -24,6 +24,7 @@ _REDIS_NEGATIVE_CACHE_TTL = 5.0
 
 def _ensure_aware(dt):
     """Safely normalizes naive datetimes to timezone-aware datetimes."""
+    # Converts naive datetime instances to timezone-aware UTC timestamps to avoid invalid comparison exceptions.
     if dt and timezone.is_naive(dt):
         return timezone.make_aware(dt, timezone.get_current_timezone())
     return dt
@@ -32,6 +33,7 @@ def _ensure_aware(dt):
 def _sync_with_views():
     import sys
     views_mod = sys.modules.get("inventory.views")
+    # Synchronizes Redis client singletons across inventory view and service modules to maintain unified connection pooling.
     if views_mod:
         global _redis_client_instance, _redis_last_failure
         if hasattr(views_mod, "_redis_client_instance") and views_mod._redis_client_instance != _redis_client_instance:
@@ -61,11 +63,13 @@ def get_redis_client():
         return _redis_client_instance
 
     now = time.monotonic()
+    # Circuit breaker cooldown: fails fast during the 5-second backoff window after a connection failure to avoid connection storms.
     if now - _redis_last_failure < _REDIS_NEGATIVE_CACHE_TTL:
         return None
 
     redis_url = getattr(settings, "REDIS_URL", None) or getattr(settings, "CELERY_BROKER_URL", "redis://localhost:6379/0")
     try:
+        # Configures Redis client with tight 200ms socket connect and read timeouts to prevent blocking web request worker threads.
         client = redis.Redis.from_url(
             redis_url, socket_connect_timeout=0.2, socket_timeout=0.2, decode_responses=True
         )
@@ -92,6 +96,7 @@ def _get_active_redis_client():
 
 def get_hold_duration() -> timedelta:
     """Return configured hold duration as a timedelta, defaulting to 10 minutes."""
+    # Retrieves the ephemeral hold lease window from settings (defaulting to 10 minutes) for temporary seat locks.
     return timedelta(minutes=getattr(settings, "HOLD_DURATION_MINUTES", 10))
 
 
@@ -112,6 +117,7 @@ def reclaim_expired_holds():
     """
     now = timezone.now()
 
+    # Extracts currently held seats from database into an in-memory snapshot before evaluating time and presence expiry rules.
     held_seats = list(
         Seat.objects.filter(status=Seat.Status.HELD).values(
             "id", "held_until", "user_email", "user_id", "held_by_transaction_id"
@@ -142,6 +148,7 @@ def reclaim_expired_holds():
         seat_held_until = _ensure_aware(seat["held_until"])
 
         # 1. Time-based expiry (hold elapsed)
+        # Evaluates absolute time expiration: immediately flags seats whose 10-minute lease window has fully elapsed.
         if seat_held_until and seat_held_until <= now:
             expired_snapshots[seat_id] = {
                 "tid": seat["held_by_transaction_id"],
@@ -154,6 +161,7 @@ def reclaim_expired_holds():
         if seat_held_until and has_identifier and redis_client:
             hold_start = seat_held_until - hold_duration
             hold_age = (now - hold_start).total_seconds()
+            # Applies a 120-second grace period before checking browser presence to prevent prematurely reclaiming seats during page reloads.
             if hold_age >= grace_seconds:
                 presence_candidates.append(seat)
 
@@ -164,10 +172,12 @@ def reclaim_expired_holds():
         active_sessions = set()
         active_checkouts = set()
         try:
+            # Uses a Redis pipeline to batch EXISTS queries across all session and checkout keys in a single network round-trip.
             pipe = redis_client.pipeline()
             for key in unique_session_keys:
                 pipe.exists(key)
             for tid in unique_tids:
+                # Checks dtc:checkout presence keys set by the Coordinator during active payment processing to protect seats from abandonment reclaim.
                 pipe.exists(f"dtc:checkout:{tid}")
             results = pipe.execute()
             expected_len = len(unique_session_keys) + len(unique_tids)
@@ -203,9 +213,11 @@ def reclaim_expired_holds():
             for seat in presence_candidates:
                 tid_str = str(seat["held_by_transaction_id"]) if seat.get("held_by_transaction_id") else None
                 # Skip presence-based reclaim if checkout key exists (user is actively paying in coordinator)
+                # Checkout immunity gate: preserves held seats if the buyer is actively in 3D-Secure payment even if browser heartbeats stopped.
                 if tid_str and tid_str in active_checkouts:
                     continue
                 k = _get_seat_presence_key(seat)
+                # Flags seats whose buyer browser sessions expired in Redis as abandoned candidates for immediate reclamation.
                 if not k or k not in active_sessions:
                     expired_snapshots[seat["id"]] = {
                         "tid": seat["held_by_transaction_id"],
@@ -218,7 +230,9 @@ def reclaim_expired_holds():
 
     if not expired_snapshots:
         return 0, 0
+    # Wraps seat reclamation in an isolated database transaction to ensure seats and reservation audit logs mutate atomically.
     with transaction.atomic():
+        # Acquires pessimistic SELECT FOR UPDATE row locks ordered deterministically by primary key to eliminate database deadlocks.
         locked_seats = list(
             Seat.objects.select_for_update()
             .filter(id__in=list(expired_snapshots.keys()), status=Seat.Status.HELD)
@@ -235,6 +249,7 @@ def reclaim_expired_holds():
             snap_held_until = snap["held_until"]
 
             # Compare held_by_transaction_id directly without truthiness
+            # Concurrency verification: discards candidates if the holding transaction ID changed between snapshot and database lock acquisition.
             if seat.held_by_transaction_id != expected_tid:
                 continue
 
@@ -242,6 +257,7 @@ def reclaim_expired_holds():
             # only proceed if it is still expired by time (seat.held_until <= current_now).
             seat_held = _ensure_aware(seat.held_until)
             snap_held = _ensure_aware(snap_held_until)
+            # Re-verifies hold timestamp: aborts reclaim if the hold was extended or refreshed by a concurrent booking payment.
             if seat_held != snap_held and (seat_held and seat_held > current_now):
                 continue
 
@@ -251,6 +267,7 @@ def reclaim_expired_holds():
             return 0, 0
 
         reclaimed_ids = [s.id for s in verified_reclaim_seats]
+        # Builds compound Q filter matching specific seat and transaction ID pairs to target exact reservation rows for release.
         pair_filter = Q()
         for s in verified_reclaim_seats:
             if s.held_by_transaction_id is not None:
@@ -260,11 +277,13 @@ def reclaim_expired_holds():
 
         released = 0
         if pair_filter:
+            # Updates reservation audit journal to RELEASED with reason EXPIRED_HOLD to preserve a transparent historical audit trail.
             released = Reservation.objects.filter(
                 pair_filter,
                 status=Reservation.Status.RESERVED,
             ).update(status=Reservation.Status.RELEASED, released_reason="EXPIRED_HOLD")
 
+        # Atomically resets physical seat statuses to AVAILABLE and clears all transaction IDs, user IDs, and hold expiration timestamps.
         reclaimed = Seat.objects.filter(
             id__in=reclaimed_ids,
             status=Seat.Status.HELD,
@@ -276,9 +295,11 @@ def reclaim_expired_holds():
             user_email=None,
         )
 
+    # Returns the count of reclaimed seats and updated reservation audit records for sweeper logging and metrics reporting.
     return reclaimed, released
 
 
+# Safely parses UUID strings without throwing unhandled ValueError exceptions to prevent 500 server crashes.
 def _validate_uuid(val):
     if not val:
         return None
@@ -289,6 +310,7 @@ def _validate_uuid(val):
 
 
 def _validate_reserve_input(data):
+    # Validates that the request payload is a properly formatted JSON dictionary before parsing seat reservation fields.
     if not isinstance(data, dict):
         return None, None, Response({"error": "Request body must be a JSON object", "code": "INVALID_BODY"}, status=400)
 
@@ -307,7 +329,9 @@ def _validate_reserve_input(data):
             return None, None, Response({"error": "seat_ids must be a list of integers"}, status=400)
 
     # Finding 18: Dedupe seat_ids while preserving order, and cap at 50 per batch request
+    # Deduplicates seat IDs in O(n) time while preserving client insertion order to prevent duplicate hold locks on the same seat.
     seat_ids = list(dict.fromkeys(seat_ids))
+    # Enforces a hard ceiling of 50 seats per reservation batch to prevent database lock exhaustion and denial-of-service abuse.
     if len(seat_ids) > 50:
         return None, None, Response({"error": "Cannot reserve more than 50 seats at once", "code": "MAX_SEATS_EXCEEDED"}, status=400)
 

@@ -198,6 +198,7 @@ SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 # This setting tells Django to trust the 'X-Forwarded-Proto: https' header so it knows the 
 # original user connection was secure (preventing CSRF mismatches and redirect loops).
 
+# Points Django's request router at the Coordinator API route table.
 ROOT_URLCONF = 'coordinator_service.urls'
 # tells django "Whenever an HTTP request arrives, open the file at coordinator_service/urls.py to find out where to send it."
 
@@ -220,6 +221,7 @@ WSGI_APPLICATION = 'coordinator_service.wsgi.application'
 
 from urllib.parse import urlparse
 
+# Supports URL-based database configuration and individual PostgreSQL environment variables.
 DATABASE_URL = os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL")
 
 if DATABASE_URL:
@@ -281,6 +283,7 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 os.makedirs(STATIC_ROOT, exist_ok=True)
 
 
+# Resolves Redis URL aliases used by Celery and the Coordinator's distributed cache.
 REDIS_URL = os.getenv(
     "REDIS_URL",
     os.getenv(
@@ -315,6 +318,7 @@ CELERY_TIMEZONE = "Asia/Kolkata"
 
 CELERY_TASK_DEFAULT_QUEUE = "coordinator_queue"
 
+# Schedules periodic recovery of transactions left in ambiguous or in-progress states.
 CELERY_BEAT_SCHEDULE = {
     "recover_stuck_transactions_every_90_seconds": {
         "task": "coordinator.tasks.recover_stuck_transactions",
@@ -323,6 +327,7 @@ CELERY_BEAT_SCHEDULE = {
     },
 }
 
+# Provides the browser-reachable origin embedded in ticket QR codes and links.
 PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
 if not PUBLIC_BASE_URL:
     if DEBUG or IS_TESTING:
@@ -334,6 +339,7 @@ if not PUBLIC_BASE_URL:
             "It must be configured with a public URL reachable from client devices (e.g. mobile phones for QR scanning)."
         )
 
+# Loads credentials for the staff gate endpoint and outbound ticket email provider.
 GATE_API_KEY = os.getenv("GATE_API_KEY", "gate-secret-key-change-in-production")
 RESEND_API_KEY = os.getenv("RESEND_API_KEY", "")
 

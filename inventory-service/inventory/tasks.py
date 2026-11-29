@@ -9,10 +9,12 @@ from inventory.services import get_redis_client
 
 logger = logging.getLogger(__name__)
 
+# Defines the global Redis distributed mutex key and 60-second lease to serialize hold reclaim sweeps across cluster workers.
 LOCK_KEY = "locks:sweep_expired_holds"
 LOCK_TIMEOUT = 60
 
 # Lua script for atomic compare-and-delete lock release (Redlock standard)
+# Implements an atomic Lua compare-and-delete script (Redlock standard) so workers only release locks they legitimately own.
 RELEASE_LOCK_SCRIPT = """
 if redis.call("get", KEYS[1]) == ARGV[1] then
     return redis.call("del", KEYS[1])
@@ -30,6 +32,7 @@ def sweep_expired_holds_task():
     stampedes and database lock contention on Seat.objects.select_for_update().
     """
     from inventory.middleware import set_correlation_id
+    # Binds the static correlation tag 'bgworker' to the thread context so all sweeper log statements are identifiable in centralized logging.
     set_correlation_id("bgworker")
 
     client = get_redis_client()
@@ -38,6 +41,7 @@ def sweep_expired_holds_task():
 
     if client:
         try:
+            # Acquires a distributed Redis mutex with atomic set-if-not-exists (NX) and 60-second expiration (EX) to prevent concurrent sweep stampedes.
             acquired = client.set(LOCK_KEY, lock_token, nx=True, ex=LOCK_TIMEOUT)
             if not acquired:
                 logger.info(
@@ -51,6 +55,7 @@ def sweep_expired_holds_task():
 
     logger.info("Starting inventory sweep_expired_holds_task run.")
     try:
+        # Executes the seat hold sweep management command to identify expired leases and return abandoned seats to the available inventory pool.
         call_command("sweep_expired_holds")
         logger.info("inventory sweep_expired_holds_task run completed.")
         return "completed"
@@ -60,6 +65,7 @@ def sweep_expired_holds_task():
     finally:
         if client and acquired:
             try:
+                # Evaluates the Lua release script to atomically verify ownership and delete the mutex lock without race conditions.
                 client.eval(RELEASE_LOCK_SCRIPT, 1, LOCK_KEY, lock_token)
             except Exception as exc:
                 logger.error("Failed to release lock '%s': %s", LOCK_KEY, exc)

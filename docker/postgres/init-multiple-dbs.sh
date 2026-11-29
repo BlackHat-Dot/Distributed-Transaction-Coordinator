@@ -2,6 +2,7 @@
 set -e
 set -u
 
+# Creates one named database if missing and grants the configured PostgreSQL user access to it.
 function create_database() {
     local database=$1
     echo "  Creating database '$database'..."
@@ -12,6 +13,7 @@ function create_database() {
 EOSQL
 }
 
+# Splits the comma-separated database list supplied by Compose and initializes each service database.
 if [ -n "${POSTGRES_MULTIPLE_DATABASES:-}" ]; then
     echo "Multiple database creation requested: $POSTGRES_MULTIPLE_DATABASES"
     for db in $(echo $POSTGRES_MULTIPLE_DATABASES | tr ',' ' '); do

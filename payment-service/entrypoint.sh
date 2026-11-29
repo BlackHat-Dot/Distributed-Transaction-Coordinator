@@ -9,6 +9,7 @@ if [ ! -f "manage.py" ]; then
 fi
 
 echo "[Payment] Checking PostgreSQL connectivity..."
+# Probe the configured PostgreSQL host before migrations; database setup remains the definitive startup check.
 python -c "
 import os, socket, time
 from urllib.parse import urlparse
@@ -37,6 +38,7 @@ else:
 " || true
 
 echo "[Payment] Applying database migrations..."
+# Ensures the payment ledger schema is ready before the API accepts requests.
 python manage.py migrate --noinput
 
 if [ "${DEBUG,,}" = "true" ] || [ "$DEBUG" = "1" ]; then
@@ -52,6 +54,7 @@ fi
 
 PORT="${PORT:-8001}"
 if [ $# -eq 0 ]; then
+  # Refuses to serve the internal payment API without the shared service credential.
   if [ -z "$INTERNAL_SERVICE_KEY" ]; then
     echo "[Payment] FATAL: INTERNAL_SERVICE_KEY environment variable is required and cannot be empty." >&2
     exit 1
@@ -59,6 +62,7 @@ if [ $# -eq 0 ]; then
   echo "[Payment] Starting Gunicorn on 0.0.0.0:$PORT..."
   exec gunicorn payment_service.wsgi:application --bind "0.0.0.0:$PORT" --workers 4 --threads 4 --worker-class gthread --timeout 30
 else
+  # Passes container commands such as migrations or administrative tasks straight through.
   echo "[Payment] Starting custom command: $@"
   exec "$@"
 fi

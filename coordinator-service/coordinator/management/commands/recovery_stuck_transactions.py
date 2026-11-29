@@ -1,25 +1,45 @@
+# Standard library logging module for diagnostic and operational message logging.
 import logging
+# Operating system interfaces for reading environment variables and configuration.
 import os
+# HTTP client library for synchronous communication with downstream services.
 import requests
+# Time delta utility representing duration offsets for recovery threshold calculations.
 from datetime import timedelta
+# Django timezone utility for timezone-aware current time and threshold computations.
 from django.utils import timezone
+# Django settings module providing access to application configuration and keys.
 from django.conf import settings
+# Base class for implementing custom Django management commands.
 from django.core.management.base import BaseCommand
+# Database models representing saga transaction state and audit trail events.
 from coordinator.models import Transaction, SagaEvent
+# Helper to atomically update transaction status and record corresponding saga event.
 from coordinator.saga_log import _set_status_with_event
+# Comprehensive compensation workflow executing refund and inventory release steps.
 from coordinator.recovery import execute_compensation_sweep
 
+# Logger instance configured for this management command module.
 logger = logging.getLogger(__name__)
 
+# Base URL for the downstream inventory service resolving endpoints.
 INVENTORY_BASE_URL = os.getenv("INVENTORY_SERVICE_URL", "http://127.0.0.1:8000").rstrip("/")
+# Base URL for the downstream payment service resolving endpoints.
 PAYMENT_BASE_URL = os.getenv("PAYMENT_SERVICE_URL", "http://127.0.0.1:8001").rstrip("/")
 
+# Endpoint for querying payment charge status for a given transaction.
 PAYMENT_CHECK_URL = f"{PAYMENT_BASE_URL}/payments/check/"
+# Endpoint for voiding or canceling an uncaptured payment authorization.
 PAYMENT_VOID_URL = f"{PAYMENT_BASE_URL}/payments/void/"
+# Endpoint for querying seat reservation status for a given transaction.
 INVENTORY_CHECK_URL = f"{INVENTORY_BASE_URL}/reserve/check/"
+# Endpoint for confirming seat reservation when payments succeed.
 INVENTORY_CONFIRM_URL = f"{INVENTORY_BASE_URL}/seats/confirm/"
+# Connect timeout limit in seconds for downstream HTTP requests.
 REQUEST_CONNECT_TIMEOUT = float(os.getenv("REQUEST_CONNECT_TIMEOUT", "2.0"))
+# Read timeout limit in seconds waiting for downstream HTTP responses.
 REQUEST_READ_TIMEOUT = float(os.getenv("REQUEST_READ_TIMEOUT", os.getenv("REQUEST_TIMEOUT", "5.0")))
+# Combined connect and read timeout tuple applied to all requests.
 REQUEST_TIMEOUT = (REQUEST_CONNECT_TIMEOUT, REQUEST_READ_TIMEOUT)
 INTERNAL_SERVICE_KEY = getattr(settings, "INTERNAL_SERVICE_KEY", None)
 

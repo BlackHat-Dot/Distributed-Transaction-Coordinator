@@ -22,6 +22,7 @@ def _extract_transaction_id(request):
         return None
 
     try:
+        # Inspects HTTP headers for distributed correlation or transaction IDs to link unhandled exceptions to their parent saga.
         header_cid = request.headers.get("X-Correlation-ID") or request.headers.get("X-Transaction-ID")
         if header_cid and str(header_cid).strip():
             return str(header_cid).strip()
@@ -29,6 +30,7 @@ def _extract_transaction_id(request):
         pass
 
     try:
+        # Extracts transaction_id from query parameters for GET polling endpoints without triggering body stream consumption.
         qp = getattr(request, "query_params", None)
         if isinstance(qp, Mapping):
             tid = qp.get("transaction_id")
@@ -38,6 +40,7 @@ def _extract_transaction_id(request):
         pass
 
     try:
+        # Safely reads memoized request payload data without re-reading the raw HTTP input stream to prevent stream corruption.
         if hasattr(request, "_full_data") and isinstance(request._full_data, Mapping):
             tid = request._full_data.get("transaction_id")
             if tid and str(tid).strip():
@@ -59,14 +62,17 @@ def custom_exception_handler(exc, context):
     request = context.get("request") if isinstance(context, dict) else None
     if request:
         cid = _extract_transaction_id(request)
+        # Binds the resolved transaction ID to the thread execution context so error log records carry the correct correlation identifier.
         if cid and get_correlation_id() == "AnonUser":
             set_correlation_id(cid)
 
+    # Invokes Django REST Framework standard exception handler to generate initial HTTP response envelopes for known API exceptions.
     response = exception_handler(exc, context)
 
     # Standardize Throttled response to DTC error contract
     if isinstance(exc, Throttled) and response is not None:
         try:
+            # Calculates integer retry cooldown ceiling so rate-limited clients receive unambiguous wait and available_in_seconds values.
             wait = max(1, math.ceil(float(exc.wait))) if exc.wait is not None else 60
         except (TypeError, ValueError, OverflowError):
             wait = 60
@@ -80,15 +86,18 @@ def custom_exception_handler(exc, context):
         return response
 
     # Normalize 'detail' -> 'error' if missing
+    # Normalizes DRF's default 'detail' attribute into 'error' to preserve the project-wide standardized JSON error contract.
     if response is not None and isinstance(response.data, dict):
         if "detail" in response.data and "error" not in response.data:
             response.data["error"] = str(response.data["detail"])
 
     # Map unhandled database connection & operational errors to 503
+    # Catches low-level database socket disconnects and operational errors that bypass DRF to prevent leaking raw tracebacks.
     if response is None:
         if isinstance(exc, (OperationalError, DatabaseError)):
             path = getattr(request, "path", "unknown") if request else "unknown"
             method = getattr(request, "method", "unknown") if request else "unknown"
+            # Emits structured error log with endpoint path, HTTP method, and correlation ID for operational telemetry and alerting.
             logger.error(
                 "Database error caught in exception handler: %s [path=%s, method=%s, correlation_id=%s]",
                 exc,
@@ -97,6 +106,7 @@ def custom_exception_handler(exc, context):
                 get_correlation_id(),
                 exc_info=True,
             )
+            # Returns a clean 503 DATABASE_UNAVAILABLE response to downstream clients when database connection pools are exhausted or offline.
             return Response(
                 {
                     "error": "Database service unavailable",

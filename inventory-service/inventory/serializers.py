@@ -15,17 +15,21 @@ def _is_hold_expired(held_until, now=None) -> bool:
         return True
     if now is None:
         now = timezone.now()
+    # Defensively converts naive datetimes to timezone-aware UTC timestamps to prevent Python TypeError comparison exceptions.
     if timezone.is_naive(held_until):
         held_until = timezone.make_aware(held_until, timezone.get_current_timezone())
+    # Compares hold expiration deadline against current wall-clock time to evaluate whether the lease has lapsed.
     return held_until <= now
 
 
+# Serializes seat objects for public customer browsers, strictly stripping PII and internal transaction identifiers.
 class PublicSeatSerializer(serializers.ModelSerializer):
     """
     Public seat representation. Does NOT leak sensitive fields
     (held_by_transaction_id, user_id, user_email).
     Includes computed is_mine boolean based on the caller's JWT identity.
     """
+    # Dynamically computes whether the requesting authenticated customer owns the active hold on this specific seat.
     is_mine = serializers.SerializerMethodField()
 
     class Meta:
@@ -46,6 +50,7 @@ class PublicSeatSerializer(serializers.ModelSerializer):
         if not request:
             return False
 
+        # Reuses cached authenticated user identity from request context to eliminate redundant JWT verification per serialized seat.
         auth_user = getattr(request, "_auth_user", None) or getattr(request, "_cached_authenticated_user", None)
         if auth_user is None:
             from .auth import _get_authenticated_user
@@ -62,21 +67,25 @@ class PublicSeatSerializer(serializers.ModelSerializer):
         if not user_id or not str(user_id).strip():
             return False
 
+        # Verifies that the seat is currently held, the user IDs match, and the hold expiration window has not yet passed.
         if obj.status == Seat.Status.HELD and obj.user_id and str(obj.user_id).strip() == str(user_id).strip():
             if obj.held_until and not _is_hold_expired(obj.held_until):
                 return True
         return False
 
     def to_representation(self, instance):
+        # Generates standard dictionary representation before applying read-time state transformations and privacy filters.
         rep = super().to_representation(instance)
         # Lazy Read-Time Shedding: Treat expired holds as AVAILABLE on read
         if rep.get("status") == Seat.Status.HELD and instance.held_until and _is_hold_expired(instance.held_until):
+            # Lazy read-time eviction: projects expired holds as AVAILABLE to buyers immediately without waiting for Celery background sweepers.
             rep["status"] = Seat.Status.AVAILABLE
             rep["held_until"] = None
             rep["is_mine"] = False
         return rep
 
 
+# Exposes comprehensive seat state and distributed transaction audit metadata for consumption by the Coordinator service.
 class InternalSeatSerializer(serializers.ModelSerializer):
     """
     Internal seat representation. Includes all audit/tracking fields
@@ -98,11 +107,14 @@ class InternalSeatSerializer(serializers.ModelSerializer):
         ]
 
     def to_representation(self, instance):
+        # Generates standard dictionary representation before applying read-time state transformations and privacy filters.
         rep = super().to_representation(instance)
         # Lazy Read-Time Shedding: Treat expired holds as AVAILABLE on read
         if rep.get("status") == Seat.Status.HELD and instance.held_until and _is_hold_expired(instance.held_until):
+            # Lazy read-time eviction: projects expired holds as AVAILABLE to buyers immediately without waiting for Celery background sweepers.
             rep["status"] = Seat.Status.AVAILABLE
             rep["held_until"] = None
+            # Sanitizes internal tracking and transaction references when an unconfirmed hold has lapsed past its lease deadline.
             rep["held_by_transaction_id"] = None
             rep["user_id"] = None
             rep["user_email"] = None
@@ -185,6 +197,7 @@ class EventSerializer(serializers.ModelSerializer):
 
 
 # Not currently in use
+# Serializes immutable saga reservation journal entries for internal audit inspection and operational troubleshooting.
 class ReservationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Reservation

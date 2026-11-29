@@ -25,9 +25,11 @@ def _mask_email(email):
     Mask email address for privacy-safe logging (e.g. j***e@example.com).
     Returns None if email is missing or malformed.
     """
+    # Guards against non-string, empty, or unparseable email payloads to prevent unhandled exceptions during string splitting.
     if not email or not isinstance(email, str) or "@" not in email:
         return None
     user, domain = email.split("@", 1)
+    # Obfuscates the local part of the address while retaining boundary characters and full domain for diagnostics.
     if len(user) <= 1:
         masked_user = user + "***"
     else:
@@ -44,6 +46,7 @@ TWO_PLACES = Decimal("0.01")
 
 def _get_max_amount():
     """Derive upper payment bound dynamically from Payment model field definition."""
+    # Introspects model metadata to dynamically calculate the maximum allowable numeric value supported by the database column schema.
     field = Payment._meta.get_field("amount")
     max_int_digits = field.max_digits - field.decimal_places
     return Decimal("9" * max_int_digits + "." + "9" * field.decimal_places)
@@ -55,11 +58,13 @@ MAX_PAYMENT_AMOUNT = _get_max_amount()
 @api_view(["GET"])
 def health_check(request):
     """Public health probe for service liveness."""
+    # Returns immediate 200 OK probe for container orchestrators and ingress load balancers to monitor service availability.
     return Response({"status": "healthy", "service": "payment"})
 
 
 def _validate_uuid(value):
     """Safely validate UUID string or object."""
+    # Safely parses string representations into native UUID objects, catching conversion failures without crashing.
     try:
         return uuid.UUID(str(value).strip())
     except (ValueError, TypeError, AttributeError):
@@ -68,9 +73,11 @@ def _validate_uuid(value):
 
 def _require_transaction_id(raw_value):
     """Validate presence and UUID format of transaction_id."""
+    # Enforces mandatory transaction identifier presence before delegating to format validation.
     if raw_value is None or (isinstance(raw_value, str) and not raw_value.strip()):
         return None, Response({"error": "transaction_id is required"}, status=400)
 
+    # Verifies that the client-supplied transaction_id adheres strictly to RFC 4122 UUID formatting.
     transaction_uuid = _validate_uuid(raw_value)
     if not transaction_uuid:
         return None, Response({"error": "transaction_id must be a valid UUID"}, status=400)
@@ -80,14 +87,17 @@ def _require_transaction_id(raw_value):
 
 def _validate_amount(raw_amount):
     """Validate payment amount precision, finiteness, positivity, and bounds."""
+    # Enforces mandatory charge amount specification on all incoming payment requests.
     if raw_amount is None:
         return None, Response({"error": "amount is required"}, status=400)
 
+    # Converts arbitrary numeric or string representations to exact-precision Decimal instances to prevent floating-point inaccuracies.
     try:
         amount = Decimal(str(raw_amount))
     except (InvalidOperation, TypeError):
         return None, Response({"error": "amount must be a valid number"}, status=400)
 
+    # Rejects NaN, Infinity, and subnormal numeric representations to protect accounting integrity.
     if not amount.is_finite():
         return None, Response({"error": "amount must be a finite number"}, status=400)
 
@@ -96,6 +106,7 @@ def _validate_amount(raw_amount):
     if isinstance(exponent, int) and exponent < -2:
         return None, Response({"error": "amount cannot have more than 2 decimal places"}, status=400)
 
+    # Enforces strictly positive transaction value to prevent zero or negative charges.
     if amount <= 0:
         return None, Response({"error": "amount must be greater than zero"}, status=400)
 
@@ -106,12 +117,14 @@ def _validate_amount(raw_amount):
             status=400,
         )
 
+    # Quantizes valid amounts to exactly two decimal places matching fractional currency standards.
     return amount.quantize(TWO_PLACES), None
 
 
 def _validate_user_info(data):
     """Validate optional user_id and user_email formatting and length limits."""
     user_id = None
+    # Validates client-supplied customer identifier and enforces column length constraints.
     if "user_id" in data and data["user_id"] is not None:
         raw_uid = data["user_id"]
         uid_str = str(raw_uid).strip() if not isinstance(raw_uid, bool) else str(raw_uid)
@@ -125,6 +138,7 @@ def _validate_user_info(data):
             user_id = uid_str
 
     user_email = None
+    # Validates customer email format against RFC standards and model character constraints.
     if "user_email" in data and data["user_email"] is not None:
         raw_email = data["user_email"]
         email_str = str(raw_email).strip()
@@ -149,6 +163,7 @@ def _validate_user_info(data):
 
 def _payment_response(payment, status=None):
     """Format standardized payment response dictionary."""
+    # Serializes payment model records into standardized, contract-compliant JSON response payloads.
     return Response(
         {
             "transaction_id": str(payment.transaction_id),
@@ -164,16 +179,19 @@ def _payment_response(payment, status=None):
 @api_view(["POST"])
 def charge_payment(request):
     """Execute idempotent charge against payment gateway / ledger."""
+    # Verifies inter-service authentication before processing any payment execution commands.
     auth_err = verify_internal_service_key(request)
     if auth_err:
         return auth_err
 
+    # Enforces that incoming HTTP payload is a well-formed JSON object mapping rather than primitive data.
     if not isinstance(request.data, Mapping):
         return Response({"error": "Request body must be a valid JSON object"}, status=400)
 
     transaction_uuid, error_response = _require_transaction_id(request.data.get("transaction_id"))
     if error_response:
         return error_response
+    # Binds the validated transaction UUID to the thread-local correlation context for distributed tracing.
     set_correlation_id(str(transaction_uuid))
 
     amount, error_response = _validate_amount(request.data.get("amount"))
@@ -184,6 +202,7 @@ def charge_payment(request):
     if error_response:
         return error_response
 
+    # Feature flag protecting synthetic payment failure injection during testing and integration runs.
     # Payment decline flag (F2: gated behind ENABLE_TEST_PAYMENT_FAILURE setting)
     enable_test_failure = getattr(settings, "ENABLE_TEST_PAYMENT_FAILURE", False) or getattr(settings, "IS_TESTING", False)
     if enable_test_failure and amount == TESTING_FAILURE_AMOUNT:
@@ -205,11 +224,13 @@ def charge_payment(request):
             response_data["_testing"] = "Intentional failure for compensation testing"
         return Response(response_data, status=422)
 
+    # Queries database for existing transaction record to support safe, idempotent charge replays.
     existing = Payment.objects.filter(transaction_id=transaction_uuid).first()
     if existing:
         return _handle_existing_charge(existing, amount, user_id, transaction_uuid, user_email=user_email)
 
     try:
+        # Encloses payment record creation in an atomic database transaction to prevent partial state persistence.
         with transaction.atomic():
             payment = Payment.objects.create(
                 transaction_id=transaction_uuid,
@@ -218,9 +239,11 @@ def charge_payment(request):
                 amount=amount,
                 status=Payment.Status.CHARGED,
             )
+    # Catches database unique constraint collisions caused by concurrent charge requests with the same transaction ID.
     except IntegrityError:
         # F10: Catch DoesNotExist in case integrity error was triggered by a non-PK constraint
         try:
+            # Queries the database for the conflicting record that won the concurrent creation race.
             existing = Payment.objects.get(transaction_id=transaction_uuid)
         except Payment.DoesNotExist:
             return Response(
@@ -236,6 +259,7 @@ def charge_payment(request):
         user_id,
         _mask_email(user_email),
     )
+    # Returns 201 Created containing the persisted charge details for successful first-time payment processing.
     return _payment_response(payment, status=201)
 
 
@@ -274,6 +298,7 @@ def _handle_existing_charge(existing, amount, user_id, transaction_uuid, user_em
 
     # F3: On replay, compare normalized amount and user_id; mismatch => 409
     # A3 contract: Must NOT contain top-level status or payment dict
+    # Compares incoming payload against recorded transaction data to catch and reject conflicting idempotency replays.
     user_mismatch = (existing.user_id or None) != (user_id or None)
     amount_mismatch = (existing.amount != amount)
 
@@ -306,6 +331,7 @@ def _handle_existing_charge(existing, amount, user_id, transaction_uuid, user_em
         existing.status,
         existing.amount,
     )
+    # Returns 200 OK with original payment details for matching, idempotent replay requests.
     return _payment_response(existing, status=200)
 
 
@@ -316,14 +342,18 @@ def payment_check(request):
     if auth_err:
         return auth_err
 
+    # Extracts transaction identifier from GET query parameters for idempotent, read-only status checks.
     raw_tid = getattr(request, "query_params", {}).get("transaction_id")
     transaction_uuid, error_response = _require_transaction_id(raw_tid)
     if error_response:
         return error_response
+    # Binds the validated transaction UUID to the thread-local correlation context for distributed tracing.
     set_correlation_id(str(transaction_uuid))
 
+    # Fetches existing payment state without acquiring row locks or triggering side effects.
     payment = Payment.objects.filter(transaction_id=transaction_uuid).first()
     if payment:
+        # Translates internal VOIDED tombstone status into client-facing NOT_CHARGED with explicit void flag.
         if payment.status == Payment.Status.VOIDED:
             return Response(
                 {
@@ -335,6 +365,7 @@ def payment_check(request):
             )
         return _payment_response(payment, status=200)
 
+    # Returns default NOT_CHARGED status for valid transaction identifiers that have never been presented for payment.
     return Response({"transaction_id": str(transaction_uuid), "status": Payment.Status.NOT_CHARGED})
 
 
@@ -345,15 +376,18 @@ def void_payment(request):
     if auth_err:
         return auth_err
 
+    # Enforces that incoming HTTP payload is a well-formed JSON object mapping rather than primitive data.
     if not isinstance(request.data, Mapping):
         return Response({"error": "Request body must be a valid JSON object"}, status=400)
 
     transaction_uuid, error_response = _require_transaction_id(request.data.get("transaction_id"))
     if error_response:
         return error_response
+    # Binds the validated transaction UUID to the thread-local correlation context for distributed tracing.
     set_correlation_id(str(transaction_uuid))
 
     with transaction.atomic():
+        # Acquires an exclusive row-level lock on any existing payment record to prevent race conditions during voiding.
         p = Payment.objects.select_for_update().filter(transaction_id=transaction_uuid).first()
         if p:
             logger.info(
@@ -374,6 +408,7 @@ def void_payment(request):
 
         try:
             with transaction.atomic():
+                # Persists a void tombstone record preventing this transaction from ever being charged downstream.
                 p = Payment.objects.create(
                     transaction_id=transaction_uuid,
                     amount=None,
@@ -383,6 +418,7 @@ def void_payment(request):
                     "Payment void tombstone created: transaction_id=%s",
                     transaction_uuid,
                 )
+        # Catches concurrent race condition where a conflicting transaction was committed between select and insert.
         except IntegrityError:
             p = Payment.objects.select_for_update().filter(transaction_id=transaction_uuid).first()
             if not p:
@@ -420,15 +456,18 @@ def refund_payment(request):
     if auth_err:
         return auth_err
 
+    # Enforces that incoming HTTP payload is a well-formed JSON object mapping rather than primitive data.
     if not isinstance(request.data, Mapping):
         return Response({"error": "Request body must be a valid JSON object"}, status=400)
 
     transaction_uuid, error_response = _require_transaction_id(request.data.get("transaction_id"))
     if error_response:
         return error_response
+    # Binds the validated transaction UUID to the thread-local correlation context for distributed tracing.
     set_correlation_id(str(transaction_uuid))
 
     # F20: Single lookup under select_for_update inside one atomic block
+    # Enforces database transaction atomicity with row-level locking while processing refund requests.
     with transaction.atomic():
         p = Payment.objects.select_for_update().filter(transaction_id=transaction_uuid).first()
 
@@ -469,8 +508,10 @@ def refund_payment(request):
                 status=400,
             )
 
+        # Transitions payment lifecycle status to REFUNDED and timestamps the operation.
         p.status = Payment.Status.REFUNDED
         p.refunded_at = timezone.now()
+        # Persists updated status and timestamp using explicit column targeting for minimal database write overhead.
         p.save(update_fields=["status", "refunded_at", "updated_at"])
         logger.info(
             "Payment refund succeeded: transaction_id=%s amount=%s",

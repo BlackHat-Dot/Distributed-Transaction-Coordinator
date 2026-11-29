@@ -1,5 +1,6 @@
 name: CI
 
+# Runs service checks for pushes and pull requests while avoiding docs-only and visualizer-only runs.
 on:
   push:
     branches:
@@ -20,6 +21,7 @@ on:
       - '.gitignore'
       - 'LICENSE'
 
+# Cancels an older run for the same branch or pull-request ref when a newer commit arrives.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -28,11 +30,13 @@ permissions:
   contents: read
 
 jobs:
+  # Exercises all Django services against disposable PostgreSQL and Redis instances.
   test:
     name: Run DTC Test Suites
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
+    # Provides healthy backing services before migrations and Django tests start.
     services:
       postgres:
         image: postgres:16-alpine
@@ -74,6 +78,7 @@ jobs:
       DB_PASSWORD: "postgres"
       REDIS_URL: "redis://127.0.0.1:6379/0"
 
+    # Installs project dependencies, checks model/migration consistency, then runs each service suite.
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
