@@ -1325,7 +1325,9 @@ def _create_txn(request):
                 # Stages amount field update for database persistence.
                 update_fields["amount"] = amount
 
+        # Validates that extracted event metadata is formatted as dictionary.
         if ev_info and isinstance(ev_info, dict):
+            # Extracts event name string from event metadata dictionary.
             ev_name = ev_info.get("name")
             ev_venue = ev_info.get("venue")
             raw_starts = ev_info.get("starts_at")
