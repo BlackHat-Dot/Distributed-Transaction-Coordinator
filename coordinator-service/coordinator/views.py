@@ -1098,6 +1098,7 @@ def _check_body(request):
 
     # Checks whether any unpermitted fields were detected in request body.
     if invalid_fields:
+        # Rejects requests containing unauthorized or unknown fields with HTTP 400.
         return None, None, None, Response(
             {
                 "error": (
@@ -1110,6 +1111,7 @@ def _check_body(request):
             status=400,
         )
 
+    # Evaluates whether request is for payment phase of two-phase checkout.
     if action == "pay":
         raw_tid = data.get("transaction_id")
 
