@@ -1533,7 +1533,9 @@ def _create_txn(request):
         # Outside the lock: the release makes a network call
         # Checks whether hold expiration was detected during atomic lock evaluation.
         if expired_tid is not None:
+            # Releases held inventory outside the database transaction lock.
             _release_inventory(expired_tid, reason="for expired hold")
+            # Returns 409 Conflict informing client that reservation lease has elapsed.
             return Response(
                 {
                     "error": "Seat hold has expired. Please select seats and try again.",
