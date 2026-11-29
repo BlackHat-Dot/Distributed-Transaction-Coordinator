@@ -2351,7 +2351,9 @@ def _do_charge(
 
     # Checks whether payment service returned a 5xx server-side error.
     if payment_response.status_code >= 500:
+        # Sets uncertain status to PAYMENT_TIMEOUT for server error retry tracking.
         uncertain_status = Transaction.Status.PAYMENT_TIMEOUT
+        # Records 5xx server error and transitions status in saga log.
         transitioned = _set_status_with_event(
             transaction_id,
             uncertain_status,
