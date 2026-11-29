@@ -2872,7 +2872,9 @@ def _compensate(
     if release_transport_error or refund_transport_error:
         # Identifies active transport exception for error code resolution.
         active_err = release_transport_error or refund_transport_error
+        # Maps transport exception to TIMEOUT or CONNECTION_FAILED cause.
         cause = _err_status(active_err, Transaction.Status.TIMEOUT, Transaction.Status.CONNECTION_FAILED)
+        # Attaches mapped root cause status to response dictionary.
         data["cause"] = cause
         data["error"] = "Network error during compensation"
         return Response(data, status=503)
