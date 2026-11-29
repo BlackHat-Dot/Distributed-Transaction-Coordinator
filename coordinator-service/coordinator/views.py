@@ -2707,7 +2707,9 @@ def _compensate(
             headers=headers,
             timeout=REQUEST_TIMEOUT,
         )
+        # Captures HTTP status code from inventory release response.
         release_status_code = release_response.status_code
+        # Deserializes JSON response payload from inventory release call.
         release_data = _parse_json_response(release_response)
         release_ok = (release_status_code == 200)
         if not release_ok and isinstance(release_data, dict):
