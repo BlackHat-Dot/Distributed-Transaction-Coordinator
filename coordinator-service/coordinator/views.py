@@ -2978,6 +2978,7 @@ def _event_json(event):
     if not event:
         # Returns empty dictionary when saga event is None.
         return {}
+    # Returns dictionary containing all saga event audit fields.
     return {
         "seq": event.seq,
         "from_status": event.from_status,
@@ -2989,6 +2990,7 @@ def _event_json(event):
     }
 
 # verified
+# Maps request exception type to corresponding transaction status.
 def _err_status(exc, timeout_status, conn_status):
     """Map request exception type to corresponding transaction status."""
     return timeout_status if isinstance(exc, Timeout) else conn_status
