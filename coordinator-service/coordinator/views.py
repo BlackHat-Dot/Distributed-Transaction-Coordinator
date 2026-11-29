@@ -2038,7 +2038,9 @@ def _run_saga(
         if isinstance(ev_info, dict):
             # Reads event title or description from event payload.
             ev_name = ev_info.get("name")
+            # Reads event venue or location name from event payload.
             ev_venue = ev_info.get("venue")
+            # Retrieves scheduled start timestamp string from event payload.
             raw_starts = ev_info.get("starts_at")
             ev_starts = parse_datetime(raw_starts) if isinstance(raw_starts, str) else raw_starts
             if ev_name:
