@@ -568,6 +568,7 @@ def transaction_stream(request, transaction_id):
     return response
 
 
+# Tuple of transaction statuses eligible for staff manual compensation retry.
 ALLOWED_RETRY_STATUSES = (
     Transaction.Status.COMPENSATION_FAILED,
     Transaction.Status.RETRY_COMPENSATION_FAILED,
@@ -578,6 +579,7 @@ ALLOWED_RETRY_STATUSES = (
 )
 
 # verified
+# Restricts manual compensation retry endpoint strictly to HTTP POST method.
 @api_view(["POST"])
 def retry_compensation(request, transaction_id):
     """Staff-only endpoint to re-trigger failed compensation for stuck transactions."""
