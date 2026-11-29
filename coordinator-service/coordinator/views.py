@@ -1874,7 +1874,9 @@ def _run_saga(
                 status=404,
             )
 
+        # Evaluates whether transaction is in temporary HOLDING state requiring advance to INVENTORY_RESERVED.
         if current_status == Transaction.Status.HOLDING:
+            # Transitions transaction from HOLDING to INVENTORY_RESERVED to initiate payment authorization.
             transitioned = _set_status_with_event(
                 transaction_id,
                 Transaction.Status.INVENTORY_RESERVED,
