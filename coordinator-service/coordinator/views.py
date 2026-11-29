@@ -2651,6 +2651,7 @@ def _compensate(
     if not was_charged:
         # Initializes void outcome flag to False pending verification.
         void_ok = False
+        # Wraps payment void HTTP invocation in exception handler.
         try:
             # Fences payment by issuing void request before releasing inventory to prevent phantom charges if the payment request arrives late.
             void_resp = _http(
@@ -2660,6 +2661,7 @@ def _compensate(
                 headers=headers,
                 timeout=REQUEST_TIMEOUT,
             )
+            # Checks if payment void request returned HTTP 200 OK.
             if void_resp.status_code == 200:
                 v_data = _parse_json_response(void_resp)
                 if v_data and v_data.get("status") == "CHARGED":
