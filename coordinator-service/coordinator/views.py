@@ -900,9 +900,11 @@ def recovery_status(request):
 
     # Verifies whether last recovery sweep timestamp exists.
     if last_run_ts:
+        # Calculates elapsed seconds since last completed recovery sweep.
         elapsed = max(0.0, now - last_run_ts)
         # Evaluates background Celery Beat sweeper health by checking whether the elapsed time exceeds the 90-second scheduled sweep interval.
         if elapsed >= cycle:
+            # Sets remaining seconds until next sweep to zero when overdue.
             next_in = 0
             status = "overdue"
         else:
