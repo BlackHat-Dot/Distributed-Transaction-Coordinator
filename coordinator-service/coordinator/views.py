@@ -1033,6 +1033,7 @@ def _validate_seats(seats):
             {"error": f"Cannot reserve more than {max_seats} seats in a single transaction.", "code": "EXCEEDED_MAX_SEATS"},
             status=400,
         )
+    # Returns None when all seat validations succeed.
     return None
 
 
@@ -1042,6 +1043,7 @@ import uuid
 from rest_framework.response import Response
 
 # verified
+# Request payload validator verifying user, payment, and seat parameters.
 def _check_body(request):
     """Validate the request payload for hold, pay, or one-shot saga."""
     data = request.data
