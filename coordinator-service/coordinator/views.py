@@ -581,9 +581,11 @@ ALLOWED_RETRY_STATUSES = (
 # verified
 # Restricts manual compensation retry endpoint strictly to HTTP POST method.
 @api_view(["POST"])
+# Staff-only administrative endpoint to trigger compensation recovery on failed sagas.
 def retry_compensation(request, transaction_id):
     """Staff-only endpoint to re-trigger failed compensation for stuck transactions."""
 
+    # Sets transaction ID as correlation ID for request tracing.
     set_correlation_id(str(transaction_id))
     
     staff_key = request.headers.get("X-Staff-Key")
