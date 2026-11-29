@@ -479,7 +479,9 @@ def transaction_stream(request, transaction_id):
                             break
                     # Catches payload parsing errors gracefully.
                     except Exception:
+                        # Continues listening to stream despite malformed frame.
                         pass
+                # Executes heartbeat keep-alive and fallback database polling when no Pub/Sub message arrived.
                 else:
                     # Emits SSE comment pings every second to keep intermediate reverse proxies and NAT firewalls from closing idle TCP sockets.
                     yield ": ping\n\n"
