@@ -1500,7 +1500,9 @@ def _create_txn(request):
                 # Extracts customer email address for payment receipt notifications.
                 pay_user_email = txn.user_email
 
+                # Simulates synthetic payment failure in staging/testing environments when triggered.
                 if simulate_decline and enable_test_payment_failure:
+                    # Overrides payment amount to magical 9999 value triggering mock gateway decline.
                     amount = Decimal("9999")
 
                 transitioned = _set_status_with_event(
