@@ -2064,6 +2064,7 @@ def _run_saga(
         # Persists updated transaction metadata in a single database query.
         Transaction.objects.filter(transaction_id=transaction_id).update(**update_fields)
 
+    # Atomically transitions status to PAYMENT_PROCESSING prior to calling payment service.
     transitioned_pay = _set_status_with_event(
         transaction_id,
         Transaction.Status.PAYMENT_PROCESSING,
@@ -2072,6 +2073,7 @@ def _run_saga(
         http_status_code=None,
         http_payload=None,
     )
+    # Checks if payment processing transition succeeded without race condition.
     if not transitioned_pay:
         return Response(
             {
