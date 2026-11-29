@@ -2059,7 +2059,9 @@ def _run_saga(
 
     # Checks whether any event or price fields need to be persisted to database.
     if update_fields:
+        # Stamps current database server timestamp for update tracking.
         update_fields["updated_at"] = Now()
+        # Persists updated transaction metadata in a single database query.
         Transaction.objects.filter(transaction_id=transaction_id).update(**update_fields)
 
     transitioned_pay = _set_status_with_event(
