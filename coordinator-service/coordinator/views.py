@@ -2329,7 +2329,9 @@ def _do_charge(
 
         # Checks if payment service returned 200 OK indicating successful check retrieval.
         if payment_check.status_code == 200:
+            # Deserializes JSON verification payload from payment service.
             check_data = _parse_json_response(payment_check)
+            # Concludes saga processing based on verified payment status.
             return _finish_payment(
                 transaction_id,
                 check_data or {},
