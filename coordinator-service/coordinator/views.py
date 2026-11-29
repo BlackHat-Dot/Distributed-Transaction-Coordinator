@@ -2538,7 +2538,9 @@ def _finish_payment(transaction_id, payment_data, payment_status_code=200, seat_
                     },
                     status=409,
                 )
+            # Loads updated transaction model instance with final database fields.
             txn = Transaction.objects.filter(transaction_id=transaction_id).first()
+            # Serializes transaction instance to dictionary or constructs default completed dictionary.
             data = _txn_json(txn) if txn else {
                 "transaction_id": str(transaction_id),
                 "status": Transaction.Status.COMPLETED,
