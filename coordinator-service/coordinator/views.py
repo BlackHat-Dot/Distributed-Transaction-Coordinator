@@ -914,7 +914,9 @@ def recovery_status(request):
             next_in = max(1, int(cycle - elapsed))
     # Branch executed when no previous recovery run timestamp was recorded in Redis.
     else:
+        # Sets next run delay to None when run history is absent.
         next_in = None
+        # Marks sweeper status as idle when awaiting first execution.
         status = "idle"
 
     if not redis_available:
