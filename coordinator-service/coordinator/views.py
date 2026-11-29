@@ -2168,10 +2168,12 @@ def _get_coordinator_redis_client():
         return get_redis_client()
     # Catches any Redis connection or import errors gracefully.
     except Exception:
+        # Returns None fallback when Redis client cannot be initialized.
         return None
 
 
 # verified
+# Sets temporary Redis heartbeat presence key to prevent concurrent checkout expiration.
 def _set_checkout_presence(transaction_id):
     """Set Redis checkout presence key with TTL to protect seat holds during payment."""
     if not transaction_id:
