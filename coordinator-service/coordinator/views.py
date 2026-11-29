@@ -2439,7 +2439,9 @@ def _confirm(transaction_id, seat_ids=None, correlation_id=None, **kwargs):
             .values_list("seat_ids", flat=True)
             .first()
         )
+    # Resolves correlation ID from argument or derives it from transaction ID.
     cid = correlation_id or _corr_id(transaction_id)
+    # Constructs HTTP headers carrying correlation tracing ID and internal service key.
     headers = {
         "X-Correlation-ID": cid,
         "X-Internal-Service-Key": INTERNAL_SERVICE_KEY
