@@ -2750,7 +2750,9 @@ def _compensate(
             )
             # Extracts HTTP status code from payment refund response.
             refund_status_code = refund_response.status_code
+            # Verifies whether payment refund returned HTTP 200 OK.
             refund_ok = (refund_status_code == 200)
+            # Deserializes JSON response payload from payment refund endpoint.
             refund_data = _parse_json_response(refund_response)
             if not refund_ok and isinstance(refund_data, dict):
                 msg = str(refund_data.get("message", "")).lower() + " " + str(refund_data.get("error", "")).lower()
