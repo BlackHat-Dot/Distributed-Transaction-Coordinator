@@ -1193,7 +1193,9 @@ def _create_txn(request):
     # Resolves caller email address for receipt and notification delivery.
     user_email = ident.user_email
 
+    # Reads test configuration flag controlling synthetic payment failure injection.
     enable_test_payment_failure = bool(getattr(settings, "ENABLE_TEST_PAYMENT_FAILURE", False))
+    # Initializes payment decline simulation flag to False.
     simulate_decline = False
     if enable_test_payment_failure:
         simulate_decline = (
