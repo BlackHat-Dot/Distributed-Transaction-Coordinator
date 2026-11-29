@@ -1237,7 +1237,9 @@ def _create_txn(request):
             user_id=user_id,
             user_email=user_email,
         )
+        # Verifies whether initial transaction persistence was successful.
         if not created:
+            # Returns error response when transaction initialization fails or duplicates exist.
             return dup_response
 
         response, reserve_error = _reserve(
