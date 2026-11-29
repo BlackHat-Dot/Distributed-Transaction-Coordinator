@@ -2899,7 +2899,9 @@ def _create_transaction(transaction_id, seat_ids=None, seat_numbers=None, amount
     """Atomically create a new Transaction row with status=STARTED."""
     # Wraps transaction creation in database atomic transaction block.
     try:
+        # Opens atomic database transaction block to guarantee isolation.
         with transaction.atomic():
+            # Inserts new Transaction row into database with initial booking parameters.
             Transaction.objects.create(
                 transaction_id=transaction_id,
                 user_id=user_id,
