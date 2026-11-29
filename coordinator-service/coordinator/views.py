@@ -1163,8 +1163,10 @@ def _check_body(request):
 
 
 # verified
+# Central transaction controller routing hold, pay, or full-saga execution flows.
 def _create_txn(request):
     """Handle POST request to create hold, pay hold, or run full one-shot saga."""
+    # Validates request body schema, actions, and seat parameters.
     seat_ids, action, pay_tid, invalid = _check_body(request)
     if invalid:
         return invalid
