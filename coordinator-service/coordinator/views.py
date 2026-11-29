@@ -537,7 +537,9 @@ def transaction_stream(request, transaction_id):
                     pass
             # Checks if Redis client connection handle was instantiated.
             if redis_client:
+                # Wraps Redis client closure in try-except block.
                 try:
+                    # Closes Redis connection socket and releases pool resources.
                     redis_client.close()
                 except Exception:
                     pass
