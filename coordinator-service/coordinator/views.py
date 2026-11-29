@@ -838,7 +838,9 @@ def trigger_recovery_sweep(request):
                 redis_client.set("dtc:recovery:last_run_timestamp", str(time.time()))
             # Catches timestamp update errors silently to avoid failing sweep.
             except Exception:
+                # Suppresses timestamp persistence exceptions.
                 pass
+    # Guaranteed cleanup block to ensure distributed lock is released.
     finally:
         if redis_client and lock_acquired and lock_token:
             try:
