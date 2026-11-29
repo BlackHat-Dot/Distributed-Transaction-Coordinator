@@ -1668,7 +1668,9 @@ def _create_txn(request):
 
     # Evaluates whether asynchronous saga execution was selected.
     if not is_sync:
+        # Protects Celery task queue dispatch against broker connection failures.
         try:
+            # Imports asynchronous Celery saga execution task.
             from .tasks import execute_saga_task
             execute_saga_task.delay(
                 str(tx_id),
