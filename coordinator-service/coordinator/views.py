@@ -1613,7 +1613,9 @@ def _create_txn(request):
         )
 
     # One-shot legacy full saga path
+    # Generates fresh UUID identifier for single-shot combined booking transaction.
     tx_id = str(uuid.uuid4())
+    # Sets generated transaction ID into request thread-local correlation context.
     set_correlation_id(tx_id)
 
     amount, seat_ids, seat_numbers, price_error = _get_prices(
