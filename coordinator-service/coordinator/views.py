@@ -2881,7 +2881,9 @@ def _compensate(
         # Returns 503 Service Unavailable for transport error during compensation.
         return Response(data, status=503)
 
+    # Sets error message for non-transport compensation rejection.
     data["error"] = "Compensation failed"
+    # Returns 500 Internal Server Error when compensation could not complete.
     return Response(data, status=500)
 
 
