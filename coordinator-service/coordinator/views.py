@@ -2834,7 +2834,9 @@ def _compensate(
         http_status_code=refund_status_code if not refund_ok else release_status_code,
         http_payload=err_payload,
     )
+    # Clears checkout presence key from Redis on compensation failure.
     _clear_checkout_presence(transaction_id)
+    # Verifies atomic transition to COMPENSATION_FAILED completed without race.
     if not transitioned:
         current = Transaction.objects.filter(transaction_id=transaction_id).first()
         curr_status = current.status if current else "UNKNOWN"
