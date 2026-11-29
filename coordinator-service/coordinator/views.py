@@ -2946,7 +2946,9 @@ def _create_transaction(transaction_id, seat_ids=None, seat_numbers=None, amount
 # Serializes Transaction model instance to JSON-serializable dictionary.
 def _txn_json(txn):
     """Serialize Transaction model instance to JSON-serializable dict."""
+    # Guards against None transaction argument.
     if not txn:
+        # Returns empty dictionary when transaction instance is None.
         return {}
     return {
         "transaction_id": str(txn.transaction_id),
