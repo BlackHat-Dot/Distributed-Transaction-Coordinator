@@ -33,7 +33,9 @@ PAYMENT_CHECK_URL = f"{PAYMENT_BASE_URL}/payments/check/"
 PAYMENT_VOID_URL = f"{PAYMENT_BASE_URL}/payments/void/"
 # Endpoint for querying seat reservation status for a given transaction.
 INVENTORY_CHECK_URL = f"{INVENTORY_BASE_URL}/reserve/check/"
+# Endpoint for confirming seat reservation when payments succeed.
 INVENTORY_CONFIRM_URL = f"{INVENTORY_BASE_URL}/seats/confirm/"
+# Connect timeout limit in seconds for downstream HTTP requests.
 REQUEST_CONNECT_TIMEOUT = float(os.getenv("REQUEST_CONNECT_TIMEOUT", "2.0"))
 REQUEST_READ_TIMEOUT = float(os.getenv("REQUEST_READ_TIMEOUT", os.getenv("REQUEST_TIMEOUT", "5.0")))
 REQUEST_TIMEOUT = (REQUEST_CONNECT_TIMEOUT, REQUEST_READ_TIMEOUT)
