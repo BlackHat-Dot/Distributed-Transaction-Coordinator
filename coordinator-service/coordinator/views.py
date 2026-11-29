@@ -834,7 +834,9 @@ def trigger_recovery_sweep(request):
         if redis_client:
             # Wraps timestamp recording in try-except block.
             try:
+                # Records current Unix epoch timestamp as last successful recovery run.
                 redis_client.set("dtc:recovery:last_run_timestamp", str(time.time()))
+            # Catches timestamp update errors silently to avoid failing sweep.
             except Exception:
                 pass
     finally:
