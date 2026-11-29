@@ -1804,7 +1804,9 @@ def _list_txns(request):
     if status_filter:
         # Normalizes status filter string by trimming whitespace and converting to uppercase.
         clean_status = status_filter.strip().upper()
+        # Validates that supplied status string matches one of the canonical enum values.
         if clean_status in Transaction.Status.values:
+            # Filters database query results by validated transaction status enum.
             queryset = queryset.filter(status=clean_status)
         else:
             return Response(
