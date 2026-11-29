@@ -2467,7 +2467,9 @@ def _confirm(transaction_id, seat_ids=None, correlation_id=None, **kwargs):
 # Evaluates payment outcome and completes saga through seat confirmation or compensation.
 def _finish_payment(transaction_id, payment_data, payment_status_code=200, seat_ids=None):
     """Finalize transaction following payment response (confirm inventory or rollback)."""
+    # Checks if payment service returned 409 Conflict indicating idempotency violation.
     if payment_status_code == 409:
+        # Extracts specific payment error code from response dictionary.
         code = payment_data.get("code") if isinstance(payment_data, dict) else None
         if code == "IDEMPOTENCY_PAYLOAD_MISMATCH":
             logger.critical(
