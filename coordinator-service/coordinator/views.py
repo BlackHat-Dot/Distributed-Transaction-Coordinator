@@ -2200,7 +2200,9 @@ def _set_checkout_presence(transaction_id):
 # Removes temporary Redis checkout presence key when transaction completes or aborts.
 def _clear_checkout_presence(transaction_id):
     """Clear Redis checkout presence key once transaction reaches terminal state."""
+    # Verifies transaction identifier is provided before attempting deletion.
     if not transaction_id:
+        # Exits early when transaction ID is missing or empty.
         return
     try:
         client = _get_coordinator_redis_client()
