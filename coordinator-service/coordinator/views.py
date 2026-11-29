@@ -2503,7 +2503,9 @@ def _finish_payment(transaction_id, payment_data, payment_status_code=200, seat_
             # Automatically retries seat confirmation once on 5xx or gateway errors before falling back to background recovery sweeper delegation.
             confirm_resp, confirm_err = _confirm(transaction_id, seat_ids=seat_ids)
 
+        # Checks if inventory confirmation succeeded with HTTP 200 OK.
         if confirm_resp and confirm_resp.status_code == 200:
+            # Deserializes inventory confirmation JSON response.
             confirm_json = _parse_json_response(confirm_resp)
 
             transitioned = _set_status_with_event(
