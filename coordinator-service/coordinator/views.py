@@ -1396,7 +1396,9 @@ def _create_txn(request):
         )
 
     # Phase 2: PAY
+    # Handles Phase 2 execution: captures payment and confirms temporary seat hold.
     if action == "pay":
+        # Formats payment target transaction identifier as canonical string.
         tx_id = str(pay_tid)
         set_correlation_id(tx_id)
 
