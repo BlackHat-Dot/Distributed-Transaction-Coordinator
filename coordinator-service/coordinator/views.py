@@ -1242,12 +1242,14 @@ def _create_txn(request):
             # Returns error response when transaction initialization fails or duplicates exist.
             return dup_response
 
+        # Calls downstream Inventory service to place temporary hold lock on selected seats.
         response, reserve_error = _reserve(
             transaction_id=tx_id,
             seat_ids=seat_ids,
             user_id=user_id,
             user_email=user_email,
         )
+        # Checks if reserve HTTP request resulted in connection or network error.
         if reserve_error:
             _release_inventory(tx_id, reason="on reserve failure")
             return reserve_error
