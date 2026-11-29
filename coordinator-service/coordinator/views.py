@@ -2571,8 +2571,10 @@ def _finish_payment(transaction_id, payment_data, payment_status_code=200, seat_
                 status=503,
             )
 
+        # Deserializes rejected inventory confirmation response payload.
         confirm_json = _parse_json_response(confirm_resp)
 
+        # Constructs payload containing rejection error details and downstream responses for compensation.
         decline_payload = {
             "error": "Seat hold expired or confirmation failed",
             "payment": payment_data,
