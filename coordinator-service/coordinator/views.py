@@ -2606,11 +2606,13 @@ def _compensate(
     """Compensate failed transaction (void/refund payment and release reserved seats)."""
     # Obtains correlation ID for distributed compensation tracing across services.
     cid = correlation_id or _corr_id(transaction_id)
+    # Prepares authorization and correlation headers for compensation requests.
     headers = {
         "X-Correlation-ID": cid,
         "X-Internal-Service-Key": INTERNAL_SERVICE_KEY
     }
 
+    # Atomically transitions status to COMPENSATING to lock transaction against concurrent actions.
     claimed = _set_status_with_event(
         transaction_id,
         Transaction.Status.COMPENSATING,
