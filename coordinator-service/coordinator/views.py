@@ -1986,8 +1986,10 @@ def _run_saga(
             status=400,
         )
 
+    # Deserializes successful inventory reservation response containing event and hold details.
     body = _parse_json_response(response)
 
+    # Atomically transitions transaction status to INVENTORY_RESERVED upon successful hold.
     transitioned_res = _set_status_with_event(
         transaction_id,
         Transaction.Status.INVENTORY_RESERVED,
