@@ -1197,7 +1197,9 @@ def _create_txn(request):
     enable_test_payment_failure = bool(getattr(settings, "ENABLE_TEST_PAYMENT_FAILURE", False))
     # Initializes payment decline simulation flag to False.
     simulate_decline = False
+    # Inspects test payment decline query parameter when failure simulation is enabled.
     if enable_test_payment_failure:
+        # Parses truthy query parameter values to enable artificial payment decline.
         simulate_decline = (
             request.query_params.get("simulate_payment_decline", "").lower() in ("true", "1", "yes", "t")
         )
