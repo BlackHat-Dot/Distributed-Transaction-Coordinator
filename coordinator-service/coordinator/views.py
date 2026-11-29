@@ -2950,6 +2950,7 @@ def _txn_json(txn):
     if not txn:
         # Returns empty dictionary when transaction instance is None.
         return {}
+    # Returns comprehensive dictionary containing all transaction attributes.
     return {
         "transaction_id": str(txn.transaction_id),
         "user_id": txn.user_id,
@@ -2970,6 +2971,7 @@ def _txn_json(txn):
 
 
 # verified
+# Serializes SagaEvent model instance to JSON-serializable dictionary.
 def _event_json(event):
     """Serialize SagaEvent model instance to JSON-serializable dict."""
     if not event:
