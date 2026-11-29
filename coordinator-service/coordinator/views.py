@@ -1854,7 +1854,9 @@ def _run_saga(
     **kwargs,
 ):
     """Execute the core distributed Saga pipeline."""
+    # Bypasses inventory reserve phase during two-phase pay action since seats are already held.
     if skip_reserve:
+        # Fetches current transaction status string directly from database record.
         current_status = (
             Transaction.objects.filter(transaction_id=transaction_id)
             .values_list("status", flat=True)
