@@ -1293,6 +1293,7 @@ def _create_txn(request):
                 http_status_code=response.status_code,
                 http_payload=body,
             )
+            # Rejects downstream contract violation with HTTP 502 Bad Gateway.
             return Response(
                 {
                     "error": "Inventory did not return a hold expiry.",
@@ -1301,6 +1302,7 @@ def _create_txn(request):
                 status=502,
             )
 
+        # Extracts optional event metadata nested within inventory reservation response body.
         ev_info = body.get("event") if body else None
         update_fields = {}
         if body and "total_amount" in body:
