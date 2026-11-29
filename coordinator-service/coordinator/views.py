@@ -2715,7 +2715,9 @@ def _compensate(
         release_ok = (release_status_code == 200)
         # Checks if release response indicates an expected idempotent release condition.
         if not release_ok and isinstance(release_data, dict):
+            # Normalizes error message text to lowercase for string matching.
             msg = str(release_data.get("message", "")).lower() + " " + str(release_data.get("error", "")).lower()
+            # Normalizes error code string to uppercase for pattern comparison.
             code = str(release_data.get("code", "")).upper()
             if (
                 "already released" in msg
