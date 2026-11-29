@@ -31,14 +31,17 @@ from coordinator.ticket_views import (
 
 
 urlpatterns = [
+    # Exposes service health before defining authenticated or state-changing endpoints.
     path('health/', health_check),
 
+    # Routes OTP-based session creation and the current user's session operations.
     path('auth/send-otp/', send_otp),
     path('auth/verify-otp/', verify_otp),
     path('auth/me/', get_me),
     path('auth/heartbeat/', heartbeat),
     path('auth/logout/', logout),
     
+    # Routes saga submission, transaction status, event history, and operator recovery actions.
     path("transactions/", transactions_endpoint),
     path("transactions/<uuid:transaction_id>/stream/", transaction_stream),
     path("transactions/<uuid:transaction_id>/retry-compensation/",
@@ -50,7 +53,7 @@ urlpatterns = [
     path("recovery/sweep/", trigger_recovery_sweep),
     path("recovery/status/", recovery_status),
 
-    # E-Ticket & Gate Check-in endpoints
+    # Routes ticket delivery and verification, including staff gate redemption.
     path("tickets/<uuid:transaction_id>/", get_transaction_tickets),
     path("tickets/<uuid:transaction_id>/pdf/", get_ticket_pdf),
     path("tickets/<uuid:transaction_id>/calendar.ics", get_ticket_ics),
@@ -59,7 +62,7 @@ urlpatterns = [
     path("gate/redeem/", gate_redeem_ticket),
 ]
 
-# Only mount /admin/ in local development mode (DEBUG=True)
+# Keeps Django's admin interface out of deployments where DEBUG is disabled.
 if settings.DEBUG:
     from django.contrib import admin
     urlpatterns.insert(0, path('admin/', admin.site.urls))

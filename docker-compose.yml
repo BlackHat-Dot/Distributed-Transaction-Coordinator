@@ -1,4 +1,5 @@
 services:
+  # Shared relational database; the init script creates one database for each Django service.
   postgres:
     image: postgres:16-alpine
     container_name: dtc-postgres
@@ -18,6 +19,7 @@ services:
       timeout: 3s
       retries: 10
 
+  # Shared broker/cache used for Celery jobs and distributed service coordination.
   redis:
     image: redis:7-alpine
     container_name: dtc-redis
@@ -30,6 +32,7 @@ services:
       timeout: 3s
       retries: 10
 
+  # Seat catalog and reservation service; waits for its database and Redis dependencies.
   inventory:
     build:
       context: ./inventory-service
@@ -61,6 +64,7 @@ services:
       timeout: 3s
       retries: 10
 
+  # Payment ledger and charge/refund API, isolated on its own database.
   payment:
     build:
       context: ./payment-service
@@ -92,6 +96,7 @@ services:
       timeout: 3s
       retries: 10
 
+  # Orchestrates the distributed booking saga and calls the Inventory and Payment APIs.
   coordinator:
     build:
       context: ./coordinator-service
@@ -135,6 +140,7 @@ services:
       timeout: 3s
       retries: 10
 
+  # Serves the customer-facing booking interface as a separate web container.
   visualizer:
     build:
       context: ./visualizer
@@ -146,4 +152,5 @@ services:
       - "3000:3000"
 
 volumes:
+  # Persists PostgreSQL data when containers are recreated.
   postgres_data:

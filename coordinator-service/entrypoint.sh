@@ -9,6 +9,7 @@ if [ ! -f "manage.py" ]; then
 fi
 
 echo "[Coordinator] Checking PostgreSQL connectivity..."
+# Probe the configured PostgreSQL host before migrations; database setup remains the definitive startup check.
 python -c "
 import os, socket, time
 from urllib.parse import urlparse
@@ -37,6 +38,7 @@ else:
 " || true
 
 echo "[Coordinator] Applying database migrations..."
+# Applies pending schema changes before any HTTP or Celery process starts.
 python manage.py migrate --noinput
 
 if [ "${DEBUG,,}" = "true" ] || [ "$DEBUG" = "1" ]; then
@@ -53,6 +55,7 @@ fi
 APP_DIR="$(pwd)"
 export PORT="${PORT:-8002}"
 
+# Writes one supervisor configuration so the web server and background workers share this service container.
 echo "[Coordinator] Generating supervisord.conf for PORT=$PORT in $APP_DIR..."
 cat > /tmp/supervisord.conf << SUPEOF
 [supervisord]
@@ -63,6 +66,7 @@ loglevel=info
 pidfile=/tmp/supervisord.pid
 
 [program:gunicorn]
+# Serves the Coordinator HTTP API.
 command=gunicorn coordinator_service.wsgi:application --bind 0.0.0.0:${PORT} --workers 2 --threads 2 --worker-class gthread --timeout 120
 directory=${APP_DIR}
 environment=PYTHONPATH="${APP_DIR}"
@@ -74,6 +78,7 @@ stderr_logfile=/dev/stdout
 stderr_logfile_maxbytes=0
 
 [program:celery_worker]
+# Processes queued saga and recovery tasks.
 command=celery -A coordinator_service worker -l info --concurrency=2 -Q coordinator_queue
 directory=${APP_DIR}
 environment=PYTHONPATH="${APP_DIR}"
@@ -87,6 +92,7 @@ stderr_logfile=/dev/stdout
 stderr_logfile_maxbytes=0
 
 [program:celery_beat]
+# Publishes periodic recovery tasks for the worker queue.
 command=celery -A coordinator_service beat -l info
 directory=${APP_DIR}
 environment=PYTHONPATH="${APP_DIR}"

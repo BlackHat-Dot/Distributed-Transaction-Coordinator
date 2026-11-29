@@ -9,6 +9,7 @@ if [ ! -f "manage.py" ]; then
 fi
 
 echo "[Inventory] Checking PostgreSQL connectivity..."
+# Probe the configured PostgreSQL host before migrations; database setup remains the definitive startup check.
 python -c "
 import os, socket, time
 from urllib.parse import urlparse
@@ -37,9 +38,11 @@ else:
 " || true
 
 echo "[Inventory] Applying database migrations..."
+# Creates or updates the Inventory schema before catalog initialization or HTTP serving.
 python manage.py migrate --noinput
 
 echo "[Inventory] Ensuring seed event/seat catalog exists..."
+# Creates an example event if needed and populates the catalog only when it has no seats.
 python manage.py shell -c "
 from inventory.models import Event, Seat
 from django.utils import timezone
@@ -70,6 +73,7 @@ fi
 APP_DIR="$(pwd)"
 export PORT="${PORT:-8000}"
 
+# Writes one supervisor configuration so the API and background hold sweeper share this service container.
 echo "[Inventory] Generating supervisord.conf for PORT=$PORT in $APP_DIR..."
 cat > /tmp/supervisord.conf << SUPEOF
 [supervisord]
@@ -80,6 +84,7 @@ loglevel=info
 pidfile=/tmp/supervisord.pid
 
 [program:gunicorn]
+# Serves the Inventory HTTP API.
 command=gunicorn inventory_service.wsgi:application --bind 0.0.0.0:${PORT} --workers 4 --threads 4 --worker-class gthread --timeout 30
 directory=${APP_DIR}
 environment=PYTHONPATH="${APP_DIR}"
@@ -91,6 +96,7 @@ stderr_logfile=/dev/stdout
 stderr_logfile_maxbytes=0
 
 [program:celery_worker]
+# Processes queued inventory maintenance tasks.
 command=celery -A inventory_service worker -l info --concurrency=2 -Q inventory_queue
 directory=${APP_DIR}
 environment=PYTHONPATH="${APP_DIR}"
@@ -104,6 +110,7 @@ stderr_logfile=/dev/stdout
 stderr_logfile_maxbytes=0
 
 [program:celery_beat]
+# Publishes periodic inventory maintenance tasks to the worker queue.
 command=celery -A inventory_service beat -l info
 directory=${APP_DIR}
 environment=PYTHONPATH="${APP_DIR}"

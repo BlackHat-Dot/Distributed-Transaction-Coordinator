@@ -5,6 +5,7 @@ import sys
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Reads deployment mode once because it controls which settings may use development fallbacks.
 DEBUG = os.getenv("DEBUG", "False").lower() in ("true", "1", "t")
 
 # How 'test' in sys.argv works :
@@ -14,6 +15,7 @@ DEBUG = os.getenv("DEBUG", "False").lower() in ("true", "1", "t")
 IS_TESTING = "test" in sys.argv[1:2]
 
 # Pattern B: Safe fallback in Development/Testing, Fail-Fast in Production
+# Requires deployment-specific signing material in production; development/test fallback is intentionally limited to those modes.
 SECRET_KEY = os.getenv("SECRET_KEY")
 if not SECRET_KEY:
     if DEBUG or IS_TESTING:
@@ -29,6 +31,7 @@ elif not (DEBUG or IS_TESTING) and SECRET_KEY.startswith("django-insecure"):
         "You must configure a strong, random SECRET_KEY for production."
     )
 
+# Uses an explicit host allowlist in production and permits local hosts only for development/tests.
 raw_allowed_hosts = os.getenv("ALLOWED_HOSTS")
 if raw_allowed_hosts:
     ALLOWED_HOSTS = [host.strip() for host in raw_allowed_hosts.split(",") if host.strip()]
@@ -39,6 +42,7 @@ else:
         "CRITICAL SECURITY ERROR: ALLOWED_HOSTS environment variable is not set in production (DEBUG=False)!"
     )
 
+# Shares the credential used to authenticate calls from Coordinator to this internal payment API.
 INTERNAL_SERVICE_KEY = os.getenv("INTERNAL_SERVICE_KEY")
 if not INTERNAL_SERVICE_KEY:
     if DEBUG or IS_TESTING:
@@ -58,6 +62,7 @@ if IS_TESTING:
     ENABLE_TEST_PAYMENT_FAILURE = True
 
 
+# Registers Django, DRF, CORS support, and the payment ledger application.
 INSTALLED_APPS = [
     'corsheaders',
     'django.contrib.admin',
@@ -86,6 +91,7 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
+# Restricts browser origins and credentials rather than enabling wildcard cross-origin access.
 CORS_ALLOW_ALL_ORIGINS = False
 CORS_ALLOW_CREDENTIALS = True
 
@@ -145,6 +151,7 @@ CORS_ALLOW_HEADERS = [
     "x-session-id",
 ]
 
+# Keeps CSRF's trusted origins aligned with the configured browser origins unless explicitly overridden.
 _csrf_env = os.getenv("CSRF_TRUSTED_ORIGINS")
 if _csrf_env:
     CSRF_TRUSTED_ORIGINS = [origin.strip().rstrip("/") for origin in _csrf_env.split(",") if origin.strip()]
@@ -173,6 +180,7 @@ WSGI_APPLICATION = 'payment_service.wsgi.application'
 
 from urllib.parse import urlparse
 
+# Accepts a single database URL or individual PG* variables so local and hosted deployments share this settings module.
 DATABASE_URL = os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL")
 
 if DATABASE_URL:
@@ -216,6 +224,7 @@ else:
         }
     }
 
+# Resolves the preferred Redis URL aliases for Celery's broker, falling back to local Redis for development.
 CELERY_BROKER_URL = os.getenv(
     "REDIS_URL",
     os.getenv(
@@ -229,6 +238,7 @@ CELERY_BROKER_URL = os.getenv(
 
 AUTH_PASSWORD_VALIDATORS = []
 
+# Sets default localization and timezone behavior for payment timestamps.
 LANGUAGE_CODE = 'en-us'
 
 TIME_ZONE = "Asia/Kolkata"

@@ -29,6 +29,7 @@ elif not (DEBUG or IS_TESTING) and SECRET_KEY.startswith("django-insecure"):
         "You must configure a strong, random SECRET_KEY for production."
     )
 
+# Requires an explicit host allowlist in production to reject requests for unknown hostnames.
 raw_allowed_hosts = os.getenv("ALLOWED_HOSTS")
 if raw_allowed_hosts:
     ALLOWED_HOSTS = [host.strip() for host in raw_allowed_hosts.split(",") if host.strip()]
@@ -39,6 +40,7 @@ else:
         "CRITICAL SECURITY ERROR: ALLOWED_HOSTS environment variable is not set in production (DEBUG=False)!"
     )
 
+# Limits active holds per identity and controls lease expiry and browser-presence grace behavior.
 MAX_USER_HOLDS = int(os.getenv("MAX_USER_HOLDS", "10"))
 HOLD_DURATION_MINUTES = int(os.getenv("HOLD_DURATION_MINUTES", "10"))
 HOLD_PRESENCE_GRACE_SECONDS = int(os.getenv("HOLD_PRESENCE_GRACE_SECONDS", "120"))
@@ -54,6 +56,7 @@ elif not (DEBUG or IS_TESTING) and STAFF_API_KEY == "dtc-staff-secret-key-2026":
     )
 JWT_SIGNING_KEY = os.getenv("JWT_SIGNING_KEY")
 
+# Authenticates Coordinator calls that can confirm or otherwise mutate protected inventory state.
 INTERNAL_SERVICE_KEY = os.getenv("INTERNAL_SERVICE_KEY")
 if not INTERNAL_SERVICE_KEY:
     if DEBUG or IS_TESTING:
@@ -68,6 +71,7 @@ elif not (DEBUG or IS_TESTING) and INTERNAL_SERVICE_KEY == "dtc-internal-coordin
         "You must configure a strong, unique INTERNAL_SERVICE_KEY for production."
     )
 
+# Registers the inventory domain, Django components, REST framework, and CORS middleware support.
 INSTALLED_APPS = [
     'corsheaders',
     'django.contrib.admin',
@@ -93,6 +97,7 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
+# Prevents arbitrary websites from using browser credentials against the inventory API.
 CORS_ALLOW_ALL_ORIGINS = False
 CORS_ALLOW_CREDENTIALS = True
 
@@ -149,6 +154,7 @@ CORS_PREFLIGHT_MAX_AGE = 86400
 
 
 
+# Uses configured CSRF origins when supplied, otherwise mirrors the browser CORS allowlist.
 _csrf_env = os.getenv("CSRF_TRUSTED_ORIGINS")
 if _csrf_env:
     CSRF_TRUSTED_ORIGINS = [origin.strip().rstrip("/") for origin in _csrf_env.split(",") if origin.strip()]
@@ -177,6 +183,7 @@ WSGI_APPLICATION = 'inventory_service.wsgi.application'
 
 from urllib.parse import urlparse
 
+# Supports URL-based database configuration as well as separate standard PG* environment variables.
 DATABASE_URL = os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL")
 
 if DATABASE_URL:
@@ -220,6 +227,7 @@ else:
         }
     }
 
+# Resolves Redis URL aliases for Celery and the shared cache, with a localhost fallback for development.
 CELERY_BROKER_URL = os.getenv(
     "REDIS_URL",
     os.getenv(
@@ -231,6 +239,7 @@ CELERY_BROKER_URL = os.getenv(
     )
 )
 
+# Inventory tasks are fire-and-forget; Celery does not persist task results.
 CELERY_RESULT_BACKEND = None
 CELERY_TASK_IGNORE_RESULT = True
 
@@ -247,10 +256,11 @@ CELERY_BEAT_SCHEDULE = {
     },
 }
 # ── End Option A ───────────────────────────────────────────────────────────────
+# Disables Django's password validators because this service does not manage end-user passwords.
 AUTH_PASSWORD_VALIDATORS = []
 
 
-
+# Sets default language, local timezone, and timezone-aware Django datetime handling.
 LANGUAGE_CODE = 'en-us'
 
 TIME_ZONE = "Asia/Kolkata"
@@ -261,11 +271,13 @@ USE_TZ = True
 
 
 
+# Collects Django static assets under the service directory for container serving.
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 os.makedirs(STATIC_ROOT, exist_ok=True)
 
 
+# Adds the current transaction/correlation tag to service logs for cross-request tracing.
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
