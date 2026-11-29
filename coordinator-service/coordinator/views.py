@@ -2042,7 +2042,9 @@ def _run_saga(
             ev_venue = ev_info.get("venue")
             # Retrieves scheduled start timestamp string from event payload.
             raw_starts = ev_info.get("starts_at")
+            # Parses ISO format timestamp string into timezone-aware datetime instance.
             ev_starts = parse_datetime(raw_starts) if isinstance(raw_starts, str) else raw_starts
+            # Checks if valid event name was extracted from payload.
             if ev_name:
                 update_fields["event_name"] = ev_name
             if ev_venue:
