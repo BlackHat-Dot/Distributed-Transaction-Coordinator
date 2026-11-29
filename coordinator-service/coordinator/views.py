@@ -1625,8 +1625,10 @@ def _create_txn(request):
     )
     # Checks whether price resolution encountered missing seats or inventory outages.
     if price_error:
+        # Returns early with inventory price error response to client.
         return price_error
 
+    # Calculates aggregate count of seats selected for booking.
     quantity = len(seat_ids)
     if simulate_decline and enable_test_payment_failure:
         amount = Decimal("9999")
