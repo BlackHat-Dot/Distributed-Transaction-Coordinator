@@ -1046,8 +1046,10 @@ from rest_framework.response import Response
 # Request payload validator verifying user, payment, and seat parameters.
 def _check_body(request):
     """Validate the request payload for hold, pay, or one-shot saga."""
+    # Extracts raw deserialized request payload dictionary.
     data = request.data
 
+    # Validates that request data is formatted as a JSON object dictionary.
     if not isinstance(data, dict):
         return None, None, None, Response(
             {
