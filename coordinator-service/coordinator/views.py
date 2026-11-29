@@ -2842,6 +2842,7 @@ def _compensate(
         current = Transaction.objects.filter(transaction_id=transaction_id).first()
         # Extracts status from transaction or defaults to UNKNOWN.
         curr_status = current.status if current else "UNKNOWN"
+        # Rejects concurrent modification with HTTP 409 Conflict.
         return Response(
             {
                 "error": "Transaction was concurrently modified or resolved",
@@ -2850,6 +2851,7 @@ def _compensate(
             },
             status=409,
         )
+    # Retrieves final failed transaction record from database.
     txn = Transaction.objects.filter(transaction_id=transaction_id).first()
     data = _txn_json(txn) if txn else {
         "transaction_id": str(transaction_id),
