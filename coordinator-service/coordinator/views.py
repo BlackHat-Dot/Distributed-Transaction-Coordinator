@@ -2916,7 +2916,9 @@ def _create_transaction(transaction_id, seat_ids=None, seat_numbers=None, amount
         return True, None
     # Catches database uniqueness or primary key integrity violation.
     except IntegrityError:
+        # Fetches existing transaction record to handle idempotent duplicate creation.
         existing = Transaction.objects.get(transaction_id=transaction_id)
+        # Returns existing transaction status with HTTP 200 OK for idempotent repeat.
         return False, Response(
             {
                 "transaction_id": str(existing.transaction_id),
