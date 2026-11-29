@@ -512,12 +512,14 @@ def transaction_stream(request, transaction_id):
         except Exception as exc:
             # Logs warning detailing transaction ID and stream exception message.
             logger.warning("SSE stream error for tx %s: %s", transaction_id, exc)
+            # Encodes STREAM_ERROR payload notifying client of failure.
             err_msg = json.dumps({
                 "transaction_id": str(transaction_id),
                 "status": "STREAM_ERROR",
                 "is_terminal": False,
                 "error": str(exc),
             })
+            # Emits stream error notification before initiating connection teardown.
             yield f"data: {err_msg}\n\n"
         finally:
             if pubsub:
