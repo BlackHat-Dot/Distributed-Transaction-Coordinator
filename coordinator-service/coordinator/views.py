@@ -1320,7 +1320,9 @@ def _create_txn(request):
                 pass
             # Verifies whether parsed inventory amount differs from precalculated total.
             if new_amount is not None and new_amount != amount:
+                # Updates local transaction amount with inventory authoritative total.
                 amount = new_amount
+                # Stages amount field update for database persistence.
                 update_fields["amount"] = amount
 
         if ev_info and isinstance(ev_info, dict):
