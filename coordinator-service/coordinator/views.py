@@ -2192,10 +2192,12 @@ def _set_checkout_presence(transaction_id):
             client.set(f"dtc:checkout:{transaction_id}", "1", ex=ttl)
     # Catches any unexpected network or operational Redis exceptions.
     except Exception as exc:
+        # Logs warning with transaction identifier and exception details without failing saga.
         logger.warning("Failed to set checkout presence key for tx %s: %s", transaction_id, exc)
 
 
 # verified
+# Removes temporary Redis checkout presence key when transaction completes or aborts.
 def _clear_checkout_presence(transaction_id):
     """Clear Redis checkout presence key once transaction reaches terminal state."""
     if not transaction_id:
