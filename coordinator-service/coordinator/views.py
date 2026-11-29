@@ -1795,7 +1795,9 @@ def _list_txns(request):
         if auth_user_id:
             # Constrains transaction results to records belonging to current caller.
             queryset = queryset.filter(user_id=auth_user_id)
+        # Handles edge cases where authenticated caller lacks bound user identity.
         else:
+            # Returns empty result set when caller user identity cannot be scoped.
             return Response({"count": 0, "limit": limit, "offset": offset, "results": []})
 
     if status_filter:
