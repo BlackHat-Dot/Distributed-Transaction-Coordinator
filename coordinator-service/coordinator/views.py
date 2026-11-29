@@ -1154,9 +1154,11 @@ def _check_body(request):
     seat_err = _validate_seats(raw_seats)
     # Verifies whether seat validation returned an error response.
     if seat_err:
+        # Returns early if seat validation produced an error response.
         return None, None, None, seat_err
 
     # no pay_tid for action="hold"
+    # Returns resolved seat list, action mode, and null payment transaction ID.
     return list(raw_seats), action, None, None
 
 
