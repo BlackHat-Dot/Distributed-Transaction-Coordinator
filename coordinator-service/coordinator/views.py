@@ -2912,7 +2912,9 @@ def _create_transaction(transaction_id, seat_ids=None, seat_numbers=None, amount
                 quantity=quantity,
                 amount=amount,
             )
+        # Returns success boolean and None response tuple upon successful creation.
         return True, None
+    # Catches database uniqueness or primary key integrity violation.
     except IntegrityError:
         existing = Transaction.objects.get(transaction_id=transaction_id)
         return False, Response(
