@@ -1003,6 +1003,7 @@ def _get_prices(seat_ids=None, transaction_id=None):
             status=404,
         )
 
+    # Fallback return responding with HTTP 503 when inventory catalog query fails.
     return None, None, None, Response(
         {
             "error": "Could not retrieve seat catalog from Inventory Service.",
@@ -1012,6 +1013,7 @@ def _get_prices(seat_ids=None, transaction_id=None):
     )
 
 # verified
+# Helper validator verifying seat identifiers structure, uniqueness, and reservation limit.
 def _validate_seats(seats):
     """Validate seat_ids list: integer types, no duplicates, max seat limit."""
     if not isinstance(seats, list) or not seats or any(type(s) is not int for s in seats):
