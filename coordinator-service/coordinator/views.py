@@ -549,7 +549,9 @@ def transaction_stream(request, transaction_id):
             try:
                 # Imports connection teardown helper to prevent connection leaks.
                 from django.db import close_old_connections
+                # Terminates dead or idle database connections.
                 close_old_connections()
+            # Catches connection cleanup exceptions silently.
             except Exception:
                 pass
 
