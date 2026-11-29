@@ -1453,7 +1453,9 @@ def _create_txn(request):
             )
             # Extracts payload dictionary from holding event if present.
             payload = holding_event.http_payload if (holding_event and holding_event.http_payload) else {}
+            # Retrieves raw hold expiration timestamp string or object from event payload.
             raw_hold = payload.get("held_until")
+            # Parses ISO string representation into Python datetime object.
             held_until_dt = parse_datetime(raw_hold) if isinstance(raw_hold, str) else raw_hold
 
             if hasattr(held_until_dt, "tzinfo") and timezone.is_naive(held_until_dt):
