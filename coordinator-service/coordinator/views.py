@@ -1465,6 +1465,7 @@ def _create_txn(request):
 
             # Validates hold expiration against current UTC time: transitions to TIMEOUT and aborts payment if the reservation window has elapsed.
             if not hasattr(held_until_dt, "tzinfo") or held_until_dt < timezone.now():
+                # Records TIMEOUT state in saga log when seat reservation window expires prior to payment.
                 transitioned = _set_status_with_event(
                     txn.transaction_id,
                     Transaction.Status.TIMEOUT,
@@ -1473,6 +1474,7 @@ def _create_txn(request):
                     http_status_code=409,
                     http_payload={"error": "Seat hold expired before payment attempt"},
                 )
+                # Verifies that timeout transition succeeded without race conditions.
                 if not transitioned:
                     return Response(
                         {
