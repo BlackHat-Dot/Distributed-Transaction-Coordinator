@@ -2188,7 +2188,9 @@ def _set_checkout_presence(transaction_id):
         if client:
             # Calculates key time-to-live based on maximum read timeout plus safety buffer.
             ttl = int(REQUEST_READ_TIMEOUT + 60)
+            # Stores presence marker in Redis with automatic TTL expiration.
             client.set(f"dtc:checkout:{transaction_id}", "1", ex=ttl)
+    # Catches any unexpected network or operational Redis exceptions.
     except Exception as exc:
         logger.warning("Failed to set checkout presence key for tx %s: %s", transaction_id, exc)
 
