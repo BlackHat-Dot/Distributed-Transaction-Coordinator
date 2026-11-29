@@ -1653,6 +1653,7 @@ def _create_txn(request):
     # Simulated coordinator crash test trigger
     # Intercepts request to simulate crash fault injection during chaos engineering tests.
     if _faults_on() and request.data and request.data.get("coordinator"):
+        # Emits synthetic HTTP 500 server crash response leaving transaction orphaned for recovery tests.
         return Response(
             {
                 "transaction_id": str(tx_id),
@@ -1665,6 +1666,7 @@ def _create_txn(request):
             status=500,
         )
 
+    # Evaluates whether asynchronous saga execution was selected.
     if not is_sync:
         try:
             from .tasks import execute_saga_task
