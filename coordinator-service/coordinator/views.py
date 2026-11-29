@@ -1251,7 +1251,9 @@ def _create_txn(request):
         )
         # Checks if reserve HTTP request resulted in connection or network error.
         if reserve_error:
+            # Releases any held seats upon inventory reserve communication failure.
             _release_inventory(tx_id, reason="on reserve failure")
+            # Returns inventory reservation error response to client.
             return reserve_error
 
         body = _parse_json_response(response)
