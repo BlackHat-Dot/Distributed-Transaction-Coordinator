@@ -1968,6 +1968,7 @@ def _run_saga(
         )
         # Evaluates whether status transition succeeded without concurrent interference.
         if not transitioned:
+            # Rejects concurrent transaction modification race with HTTP 409 Conflict.
             return Response(
                 {
                     "error": "Transaction was concurrently modified or resolved",
@@ -1975,6 +1976,7 @@ def _run_saga(
                 },
                 status=409,
             )
+        # Returns reservation failure response with downstream inventory error payload.
         return Response(
             {
                 "transaction_id": str(transaction_id),
