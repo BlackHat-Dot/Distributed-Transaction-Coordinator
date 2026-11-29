@@ -2580,12 +2580,14 @@ def _finish_payment(transaction_id, payment_data, payment_status_code=200, seat_
             "payment": payment_data,
             "inventory_confirm": confirm_json if confirm_json is not None else {"error": "Inventory confirmation failed"},
         }
+        # Initiates compensation rollback after rejected inventory confirmation.
         return _compensate(
             transaction_id,
             decline_payload,
             payment_status_code=confirm_resp.status_code,
         )
 
+    # Initiates compensation rollback for failed or declined payment charges.
     return _compensate(
         transaction_id,
         payment_data,
