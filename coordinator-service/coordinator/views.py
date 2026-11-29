@@ -1402,7 +1402,9 @@ def _create_txn(request):
         tx_id = str(pay_tid)
         set_correlation_id(tx_id)
 
+        # Tracks expired transaction identifier needing post-atomic inventory release.
         expired_tid = None
+        # Enforces database transaction boundary for atomic payment status validation and transition.
         with transaction.atomic():
             # Acquires pessimistic database row lock (SELECT FOR UPDATE) to serialize concurrent payment attempts for the same transaction.
             txn = Transaction.objects.select_for_update().filter(transaction_id=pay_tid).first()
