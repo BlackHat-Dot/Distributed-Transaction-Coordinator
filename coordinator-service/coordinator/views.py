@@ -529,7 +529,9 @@ def transaction_stream(request, transaction_id):
                 try:
                     # Unsubscribes from transaction event channel.
                     pubsub.unsubscribe(channel_name)
+                    # Closes Pub/Sub subscription connection.
                     pubsub.close()
+                # Catches Pub/Sub cleanup failures silently.
                 except Exception:
                     pass
             if redis_client:
