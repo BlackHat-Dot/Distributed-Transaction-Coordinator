@@ -2160,7 +2160,9 @@ def _reserve(transaction_id, seat_ids, user_id=None, user_email=None):
 # Retrieves shared Redis client instance configured for coordinator background tasks.
 def _get_coordinator_redis_client():
     """Return a Redis client instance from Celery task configuration."""
+    # Attempts to lazily import and obtain Redis client connection.
     try:
+        # Imports Redis client factory from coordinator tasks module.
         from coordinator.tasks import get_redis_client
         return get_redis_client()
     except Exception:
