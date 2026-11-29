@@ -2460,9 +2460,11 @@ def _confirm(transaction_id, seat_ids=None, correlation_id=None, **kwargs):
         return response, None
     # Catches network connectivity and timeout exceptions during inventory confirmation.
     except RequestException as exc:
+        # Returns None response and caught exception tuple to caller.
         return None, exc
 
 # verified
+# Evaluates payment outcome and completes saga through seat confirmation or compensation.
 def _finish_payment(transaction_id, payment_data, payment_status_code=200, seat_ids=None):
     """Finalize transaction following payment response (confirm inventory or rollback)."""
     if payment_status_code == 409:
