@@ -6,7 +6,9 @@ import os
 import requests
 # Time delta utility representing duration offsets for recovery threshold calculations.
 from datetime import timedelta
+# Django timezone utility for timezone-aware current time and threshold computations.
 from django.utils import timezone
+# Django settings module providing access to application configuration and keys.
 from django.conf import settings
 from django.core.management.base import BaseCommand
 from coordinator.models import Transaction, SagaEvent
