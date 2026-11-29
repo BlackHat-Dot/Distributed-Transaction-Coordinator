@@ -1016,7 +1016,9 @@ def _get_prices(seat_ids=None, transaction_id=None):
 # Helper validator verifying seat identifiers structure, uniqueness, and reservation limit.
 def _validate_seats(seats):
     """Validate seat_ids list: integer types, no duplicates, max seat limit."""
+    # Validates that seat_ids input is a non-empty list of integers.
     if not isinstance(seats, list) or not seats or any(type(s) is not int for s in seats):
+        # Rejects invalid seat_ids format with HTTP 400 Bad Request.
         return Response({"error": "seat_ids is required and must be a non-empty list of integers.", "code": "INVALID_SEAT_IDS"}, status=400)
     if len(seats) != len(set(seats)):
         return Response({"error": "Duplicate seat_ids are not allowed.", "code": "DUPLICATE_SEATS"}, status=400)
