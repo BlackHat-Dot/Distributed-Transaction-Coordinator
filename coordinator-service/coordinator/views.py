@@ -649,12 +649,14 @@ def retry_compensation(request, transaction_id):
         current = Transaction.objects.filter(transaction_id=transaction_id).first()
         # Resolves latest status string or falls back to UNKNOWN.
         curr_status = current.status if current else "UNKNOWN"
+        # Returns HTTP 409 Conflict indicating transaction was resolved by concurrent process.
         return Response({
             "transaction_id": str(transaction_id),
             "status": curr_status,
             "message": "Transaction was concurrently resolved by another process",
         }, status=409)
 
+    # Wraps compensation sweep execution in try-except block to handle unexpected failures.
     try:
         outcome = execute_compensation_sweep(
             transaction_id=transaction_id,
