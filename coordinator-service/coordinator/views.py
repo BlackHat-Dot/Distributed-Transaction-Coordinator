@@ -2029,8 +2029,10 @@ def _run_saga(
             if actual_amount is not None and not simulate_decline:
                 # Overrides precalculated amount with authoritative amount from inventory.
                 amount = actual_amount
+                # Stages updated transaction amount for batch database persistence.
                 update_fields["amount"] = amount
 
+        # Extracts optional event details dictionary from inventory reservation payload.
         ev_info = body.get("event")
         if isinstance(ev_info, dict):
             ev_name = ev_info.get("name")
