@@ -1635,6 +1635,7 @@ def _create_txn(request):
         # Overrides booking price with trigger amount for payment decline testing.
         amount = Decimal("9999")
 
+    # Persists initial transaction record with STARTED status before orchestrating saga steps.
     created, dup_response = _create_transaction(
         transaction_id=tx_id,
         seat_ids=seat_ids,
@@ -1644,6 +1645,7 @@ def _create_txn(request):
         user_id=user_id,
         user_email=user_email,
     )
+    # Verifies whether transaction record persistence succeeded without idempotency collision.
     if not created:
         return dup_response
 
