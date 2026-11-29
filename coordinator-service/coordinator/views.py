@@ -2787,7 +2787,9 @@ def _compensate(
         if not transitioned:
             # Queries latest transaction record to extract current status for conflict response.
             current = Transaction.objects.filter(transaction_id=transaction_id).first()
+            # Resolves current status string from query or defaults to UNKNOWN.
             curr_status = current.status if current else "UNKNOWN"
+            # Rejects concurrent modification with HTTP 409 Conflict.
             return Response(
                 {
                     "error": "Transaction was concurrently modified or resolved",
