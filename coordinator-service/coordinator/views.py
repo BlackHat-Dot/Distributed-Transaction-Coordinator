@@ -2993,9 +2993,11 @@ def _event_json(event):
 # Maps request exception type to corresponding transaction status.
 def _err_status(exc, timeout_status, conn_status):
     """Map request exception type to corresponding transaction status."""
+    # Returns timeout status for Timeout exception or conn_status otherwise.
     return timeout_status if isinstance(exc, Timeout) else conn_status
 
 # verified
+# Safely decodes JSON payload from HTTP response object.
 def _parse_json_response(response):
     """Safely decode JSON payload from HTTP response."""
     try:
