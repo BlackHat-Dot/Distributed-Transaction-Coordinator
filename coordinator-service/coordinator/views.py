@@ -2152,10 +2152,12 @@ def _reserve(transaction_id, seat_ids, user_id=None, user_email=None):
                 },
                 status=409,
             )
+        # Returns 504 Gateway Timeout or Gateway Error response for downstream inventory failure.
         return None, Response({"transaction_id": str(transaction_id), "status": status}, status=504)
 
 
 # verified
+# Retrieves shared Redis client instance configured for coordinator background tasks.
 def _get_coordinator_redis_client():
     """Return a Redis client instance from Celery task configuration."""
     try:
