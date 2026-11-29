@@ -10,7 +10,9 @@ from datetime import timedelta
 from django.utils import timezone
 # Django settings module providing access to application configuration and keys.
 from django.conf import settings
+# Base class for implementing custom Django management commands.
 from django.core.management.base import BaseCommand
+# Database models representing saga transaction state and audit trail events.
 from coordinator.models import Transaction, SagaEvent
 from coordinator.saga_log import _set_status_with_event
 from coordinator.recovery import execute_compensation_sweep
