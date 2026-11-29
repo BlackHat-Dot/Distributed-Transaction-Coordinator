@@ -1738,11 +1738,13 @@ def _list_txns(request):
     is_authenticated, auth_user_id, is_staff = _get_caller(request)
     # Checks whether caller is authenticated before serving transaction listings.
     if not is_authenticated:
+        # Rejects unauthenticated listing requests with HTTP 401 Unauthorized.
         return Response(
             {"error": "Authentication required.", "code": "AUTHENTICATION_REQUIRED"},
             status=401,
         )
 
+    # Reads requested pagination limit parameter from query string defaulting to 10.
     limit_param = request.GET.get("limit", 10)
     offset_param = request.GET.get("offset", 0)
     page_param = request.GET.get("page")
