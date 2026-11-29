@@ -599,11 +599,13 @@ def retry_compensation(request, transaction_id):
         )
     # Verifies authenticity of submitted staff key using constant-time comparison.
     if not _verify_staff_key(staff_key):
+        # Raises AuthenticationFailed exception on invalid administrative key.
         raise AuthenticationFailed({
             "error": "Invalid staff key provided",
             "code": "INVALID_STAFF_KEY"
         })
 
+    # Queries database for target transaction by UUID primary key.
     txn = Transaction.objects.filter(transaction_id=transaction_id).first()
     if not txn:
         return Response({"error": "Transaction not found"}, status=404)
