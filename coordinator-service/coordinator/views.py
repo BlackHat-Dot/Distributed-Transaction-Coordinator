@@ -771,7 +771,9 @@ def trigger_recovery_sweep(request):
                     {"error": "threshold_seconds must be a valid integer.", "code": "INVALID_THRESHOLD_SECONDS"},
                     status=400,
                 )
+            # Protects integer casting against invalid conversion exceptions.
             try:
+                # Converts threshold parameter string or float to integer.
                 raw_threshold = int(val)
                 if raw_threshold < 0:
                     return Response(
