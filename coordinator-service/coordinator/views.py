@@ -1618,10 +1618,12 @@ def _create_txn(request):
     # Sets generated transaction ID into request thread-local correlation context.
     set_correlation_id(tx_id)
 
+    # Looks up seat availability, numbering, and calculates aggregate booking price from Inventory.
     amount, seat_ids, seat_numbers, price_error = _get_prices(
         seat_ids=seat_ids,
         transaction_id=tx_id,
     )
+    # Checks whether price resolution encountered missing seats or inventory outages.
     if price_error:
         return price_error
 
