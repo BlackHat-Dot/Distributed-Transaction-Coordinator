@@ -2446,7 +2446,9 @@ def _confirm(transaction_id, seat_ids=None, correlation_id=None, **kwargs):
         "X-Correlation-ID": cid,
         "X-Internal-Service-Key": INTERNAL_SERVICE_KEY
     }
+    # Wraps downstream inventory confirmation HTTP call in exception handler.
     try:
+        # Issues POST request to Inventory confirmation endpoint with booked seat IDs.
         response = _http(
             "POST",
             INVENTORY_CONFIRM_URL,
