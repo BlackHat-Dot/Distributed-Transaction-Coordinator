@@ -1341,7 +1341,9 @@ def _create_txn(request):
                 update_fields["event_name"] = ev_name
             # Checks if valid venue name was provided in event payload.
             if ev_venue:
+                # Stages venue location attribute for transaction record update.
                 update_fields["venue"] = ev_venue
+            # Checks if event start timestamp was provided in payload.
             if ev_starts:
                 update_fields["starts_at"] = ev_starts
 
