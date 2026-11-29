@@ -588,7 +588,9 @@ def retry_compensation(request, transaction_id):
     # Sets transaction ID as correlation ID for request tracing.
     set_correlation_id(str(transaction_id))
     
+    # Extracts administrative authentication token from X-Staff-Key header.
     staff_key = request.headers.get("X-Staff-Key")
+    # Validates presence of staff secret token.
     if not staff_key:
         return Response(
             {"error": "Authentication required: X-Staff-Key header missing.", "code": "STAFF_KEY_REQUIRED"},
