@@ -558,7 +558,9 @@ def transaction_stream(request, transaction_id):
 
     # Instantiates streaming response delivering live SSE frames.
     response = StreamingHttpResponse(event_generator(), content_type="text/event-stream")
+    # Disables downstream proxy and browser caching on SSE connection.
     response["Cache-Control"] = "no-cache, no-transform"
+    # Disables Nginx response buffering to ensure immediate chunk flushing.
     response["X-Accel-Buffering"] = "no"
     response["Connection"] = "keep-alive"
     return response
