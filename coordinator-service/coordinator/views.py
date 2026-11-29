@@ -1026,7 +1026,9 @@ def _validate_seats(seats):
         return Response({"error": "Duplicate seat_ids are not allowed.", "code": "DUPLICATE_SEATS"}, status=400)
     # Enforces system-wide seat booking ceiling per transaction to prevent bot scalping and inventory hoarding.
     max_seats = int(os.getenv("MAX_SEATS_PER_TRANSACTION", "5"))
+    # Enforces configured maximum seat reservation limit.
     if len(seats) > max_seats:
+        # Rejects bookings exceeding seat threshold with HTTP 400 Bad Request.
         return Response(
             {"error": f"Cannot reserve more than {max_seats} seats in a single transaction.", "code": "EXCEEDED_MAX_SEATS"},
             status=400,
