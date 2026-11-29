@@ -830,7 +830,9 @@ def trigger_recovery_sweep(request):
     try:
         # Executes recovery management command with configured age threshold and string output buffer.
         call_command("recovery_stuck_transactions", threshold_seconds=threshold_seconds, stdout=out)
+        # Checks if Redis client is available to record sweep timestamp.
         if redis_client:
+            # Wraps timestamp recording in try-except block.
             try:
                 redis_client.set("dtc:recovery:last_run_timestamp", str(time.time()))
             except Exception:
