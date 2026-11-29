@@ -1316,7 +1316,9 @@ def _create_txn(request):
                 new_amount = Decimal(str(body["total_amount"]))
             # Catches malformed numerical strings or type conversion failures.
             except (ValueError, TypeError):
+                # Suppresses decimal conversion failure to retain precalculated price.
                 pass
+            # Verifies whether parsed inventory amount differs from precalculated total.
             if new_amount is not None and new_amount != amount:
                 amount = new_amount
                 update_fields["amount"] = amount
