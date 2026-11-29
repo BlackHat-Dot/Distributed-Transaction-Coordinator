@@ -2479,7 +2479,9 @@ def _finish_payment(transaction_id, payment_data, payment_status_code=200, seat_
                 transaction_id,
                 payment_data.get("error"),
             )
+        # Detects attempt to process payment for an already voided transaction.
         elif code == "TRANSACTION_VOIDED":
+            # Logs warning when payment is rejected due to voided transaction state.
             logger.warning(
                 "Payment rejected because transaction %s was previously voided.",
                 transaction_id,
