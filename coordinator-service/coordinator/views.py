@@ -2683,6 +2683,7 @@ def _compensate(
                 "Payment void failed for tx %s during compensation; aborting seat release to prevent unfenced release.",
                 transaction_id,
             )
+            # Returns 503 Service Unavailable when payment void fence cannot be confirmed.
             return Response(
                 {
                     "transaction_id": str(transaction_id),
@@ -2694,6 +2695,7 @@ def _compensate(
             )
 
     # 1. Release inventory
+    # Initializes inventory release result tracking variables.
     release_ok, release_data, release_status_code, release_transport_error = False, None, None, None
     try:
         release_response = _http(
