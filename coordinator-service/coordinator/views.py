@@ -986,7 +986,9 @@ def _get_prices(seat_ids=None, transaction_id=None):
         if len(seats_list) == len(seat_ids):
             # Aggregates exact Decimal prices returned by Inventory to avoid floating-point rounding discrepancies during payment.
             total_amount = sum(Decimal(str(seat.get("price"))) for seat in seats_list)
+            # Collects authoritative integer seat IDs resolved from Inventory service.
             resolved_seat_ids = [seat["id"] for seat in seats_list]
+            # Formats comma-separated human-readable seat designators combining row and number.
             resolved_seat_numbers = ", ".join(f"{seat.get('row', '')}{seat.get('seat_number', '')}" for seat in seats_list)
 
             return total_amount, resolved_seat_ids, resolved_seat_numbers, None
