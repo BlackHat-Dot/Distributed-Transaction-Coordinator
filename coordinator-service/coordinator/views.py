@@ -801,7 +801,9 @@ def trigger_recovery_sweep(request):
     lock_token = None
     # Tracks whether recovery sweep mutex lock was successfully acquired.
     lock_acquired = False
+    # Protects Redis lock acquisition against connection failures.
     try:
+        # Retrieves Redis connection handle for lock acquisition.
         redis_client = get_redis_client()
         lock_token = str(uuid.uuid4())
         # Acquires a distributed Redis mutex lock with 120-second lease to ensure only one coordinator node runs recovery at any instant.
