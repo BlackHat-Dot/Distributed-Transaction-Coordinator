@@ -2853,10 +2853,12 @@ def _compensate(
         )
     # Retrieves final failed transaction record from database.
     txn = Transaction.objects.filter(transaction_id=transaction_id).first()
+    # Serializes transaction instance or creates default dictionary representation.
     data = _txn_json(txn) if txn else {
         "transaction_id": str(transaction_id),
         "status": Transaction.Status.COMPENSATION_FAILED,
     }
+    # Attaches failure payment and compensation details to response dictionary.
     data.update({
         "payment_response": payment_data,
         "compensation_response": release_data,
