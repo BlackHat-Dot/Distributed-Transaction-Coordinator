@@ -1128,7 +1128,9 @@ def _check_body(request):
                 status=400,
             )
 
+        # Protects UUID parsing against invalid string formats.
         try:
+            # Parses raw string transaction ID into UUID object.
             pay_tid = uuid.UUID(str(raw_tid))
 
         # If the try block fails (other than normal exception), execution stops before the remaining code can handle an invalid pay_tid.
