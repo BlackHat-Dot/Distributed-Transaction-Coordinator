@@ -2974,7 +2974,9 @@ def _txn_json(txn):
 # Serializes SagaEvent model instance to JSON-serializable dictionary.
 def _event_json(event):
     """Serialize SagaEvent model instance to JSON-serializable dict."""
+    # Guards against None event argument.
     if not event:
+        # Returns empty dictionary when saga event is None.
         return {}
     return {
         "seq": event.seq,
