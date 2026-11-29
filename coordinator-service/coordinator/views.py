@@ -919,7 +919,9 @@ def recovery_status(request):
         # Marks sweeper status as idle when awaiting first execution.
         status = "idle"
 
+    # Checks whether Redis connection failure occurred during status inspection.
     if not redis_available:
+        # Downgrades health status to degraded when Redis cache is unreachable.
         status = "degraded"
 
     return Response({
