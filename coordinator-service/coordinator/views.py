@@ -2734,7 +2734,9 @@ def _compensate(
         release_transport_error = exc
 
     # 2. Refund payment if charged
+    # Initializes refund outcome tracking variables based on was_charged status.
     refund_ok, refund_data, refund_status_code, refund_transport_error = not was_charged, None, None, None
+    # Checks whether payment charge succeeded and requires refund reversal.
     if was_charged:
         try:
             # Issues refund request to Payment service for captured funds when downstream confirmation fails, guaranteeing saga atomicity.
