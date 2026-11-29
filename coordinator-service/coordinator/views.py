@@ -2527,7 +2527,9 @@ def _finish_payment(transaction_id, payment_data, payment_status_code=200, seat_
             if not transitioned:
                 # Fetches current transaction record to obtain latest status for conflict response.
                 current = Transaction.objects.filter(transaction_id=transaction_id).first()
+                # Reads current transaction status string from query result or falls back to UNKNOWN.
                 curr_status = current.status if current else "UNKNOWN"
+                # Rejects concurrent modification with HTTP 409 Conflict.
                 return Response(
                     {
                         "error": "Transaction was concurrently modified or resolved",
