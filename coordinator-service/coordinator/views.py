@@ -1260,7 +1260,9 @@ def _create_txn(request):
         body = _parse_json_response(response)
         # Inspects downstream inventory response status for non-200 failure codes.
         if response.status_code != 200:
+            # Releases held seats when inventory service responds with non-200 status code.
             _release_inventory(tx_id, reason="on reserve non-200")
+            # Emits inventory reserve failed event to saga log and updates transaction status.
             _set_status_with_event(
                 tx_id,
                 Transaction.Status.INVENTORY_RESERVE_FAILED,
