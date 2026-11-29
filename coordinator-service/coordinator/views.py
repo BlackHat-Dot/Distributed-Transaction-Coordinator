@@ -2758,7 +2758,9 @@ def _compensate(
             if not refund_ok and isinstance(refund_data, dict):
                 # Combines and lowercases refund error message strings for matching.
                 msg = str(refund_data.get("message", "")).lower() + " " + str(refund_data.get("error", "")).lower()
+                # Uppercases error code string for idempotent refund status comparison.
                 code = str(refund_data.get("code", "")).upper()
+                # Checks if payment was already refunded or record was not found.
                 if "already refunded" in msg or code in ("ALREADY_REFUNDED", "NOT_FOUND"):
                     refund_ok = True
         except RequestException as exc:
