@@ -811,10 +811,12 @@ def trigger_recovery_sweep(request):
         lock_acquired = bool(redis_client.set(LOCK_KEY, lock_token, nx=True, ex=120))
         # Checks if distributed mutex lock acquisition failed.
         if not lock_acquired:
+            # Returns HTTP 409 Conflict when another recovery sweep process holds lock.
             return Response(
                 {"error": "Recovery sweep is already in progress.", "code": "RECOVERY_ALREADY_IN_PROGRESS"},
                 status=409,
             )
+    # Catches standard Redis connectivity and socket errors.
     except (redis.ConnectionError, redis.TimeoutError, ConnectionRefusedError, OSError) as exc:
         logger.warning("Redis unavailable for recovery lock check: %s", exc)
         redis_client = None
