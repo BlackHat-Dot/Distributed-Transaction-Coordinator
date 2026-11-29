@@ -19,8 +19,10 @@ from coordinator.saga_log import _set_status_with_event
 # Comprehensive compensation workflow executing refund and inventory release steps.
 from coordinator.recovery import execute_compensation_sweep
 
+# Logger instance configured for this management command module.
 logger = logging.getLogger(__name__)
 
+# Base URL for the downstream inventory service resolving endpoints.
 INVENTORY_BASE_URL = os.getenv("INVENTORY_SERVICE_URL", "http://127.0.0.1:8000").rstrip("/")
 PAYMENT_BASE_URL = os.getenv("PAYMENT_SERVICE_URL", "http://127.0.0.1:8001").rstrip("/")
 
