@@ -2013,7 +2013,9 @@ def _run_saga(
     update_fields = {}
     # Validates that inventory response is structured as a dictionary.
     if isinstance(body, dict):
+        # Checks whether authoritative total price was provided in inventory payload.
         if "total_amount" in body:
+            # Sets placeholder for converted authoritative price decimal.
             actual_amount = None
             try:
                 actual_amount = Decimal(str(body["total_amount"]))
