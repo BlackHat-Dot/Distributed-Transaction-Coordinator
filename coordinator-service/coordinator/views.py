@@ -2641,6 +2641,7 @@ def _compensate(
             status=409,
         )
 
+    # Checks whether payment was successfully charged in downstream service or nested payload.
     was_charged = isinstance(payment_data, dict) and (
         payment_data.get("status") == "CHARGED"
         or (isinstance(payment_data.get("payment"), dict) and payment_data["payment"].get("status") == "CHARGED")
@@ -2648,6 +2649,7 @@ def _compensate(
 
     # Fence payment by voiding in-flight charge before releasing inventory
     if not was_charged:
+        # Initializes void outcome flag to False pending verification.
         void_ok = False
         try:
             # Fences payment by issuing void request before releasing inventory to prevent phantom charges if the payment request arrives late.
