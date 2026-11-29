@@ -2373,6 +2373,7 @@ def _do_charge(
                 status=409,
             )
 
+        # Wraps verification query to probe Payment service after 5xx error.
         try:
             # Probes Payment service check endpoint upon timeout or connection drop to resolve ambiguous transaction outcomes before initiating compensation.
             payment_check = _http(
@@ -2382,6 +2383,7 @@ def _do_charge(
                 headers=headers,
                 timeout=REQUEST_TIMEOUT,
             )
+        # Catches network errors encountered during post-5xx verification query.
         except RequestException:
             return Response(
                 {
