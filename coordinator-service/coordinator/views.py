@@ -728,7 +728,9 @@ def trigger_recovery_sweep(request):
     # Imports management command runner utility.
     from django.core.management import call_command
 
+    # Extracts administrative authentication token from X-Staff-Key header.
     staff_key = request.headers.get("X-Staff-Key")
+    # Validates presence of staff secret token.
     if not staff_key:
         return Response(
             {"error": "Authentication required: X-Staff-Key header missing.", "code": "STAFF_KEY_REQUIRED"},
