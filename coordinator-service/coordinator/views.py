@@ -826,7 +826,9 @@ def trigger_recovery_sweep(request):
     except Exception as exc:
         # Logs unexpected error during distributed mutex acquisition.
         logger.warning("Redis lock check failed in trigger_recovery_sweep: %s", exc)
+    # Wraps management command execution and lock release in try-finally.
     try:
+        # Executes recovery management command with configured age threshold and string output buffer.
         call_command("recovery_stuck_transactions", threshold_seconds=threshold_seconds, stdout=out)
         if redis_client:
             try:
