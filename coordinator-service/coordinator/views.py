@@ -2180,7 +2180,9 @@ def _set_checkout_presence(transaction_id):
     if not transaction_id:
         # Exits early if transaction ID is missing or invalid.
         return
+    # Safely wraps Redis presence key registration in error handler.
     try:
+        # Obtains Redis client instance for caching and locking operations.
         client = _get_coordinator_redis_client()
         if client:
             ttl = int(REQUEST_READ_TIMEOUT + 60)
