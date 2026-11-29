@@ -2596,6 +2596,7 @@ def _finish_payment(transaction_id, payment_data, payment_status_code=200, seat_
 
 
 # verified
+# Executes compensation logic by voiding or refunding payment and releasing seat reservations.
 def _compensate(
     transaction_id,
     payment_data,
@@ -2603,6 +2604,7 @@ def _compensate(
     correlation_id=None,
 ):
     """Compensate failed transaction (void/refund payment and release reserved seats)."""
+    # Obtains correlation ID for distributed compensation tracing across services.
     cid = correlation_id or _corr_id(transaction_id)
     headers = {
         "X-Correlation-ID": cid,
