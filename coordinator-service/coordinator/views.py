@@ -1630,7 +1630,9 @@ def _create_txn(request):
 
     # Calculates aggregate count of seats selected for booking.
     quantity = len(seat_ids)
+    # Checks if test payment decline simulation flag is active.
     if simulate_decline and enable_test_payment_failure:
+        # Overrides booking price with trigger amount for payment decline testing.
         amount = Decimal("9999")
 
     created, dup_response = _create_transaction(
