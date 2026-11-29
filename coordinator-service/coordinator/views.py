@@ -764,7 +764,9 @@ def trigger_recovery_sweep(request):
         if "threshold_seconds" in request.data:
             # Extracts raw threshold_seconds parameter value.
             val = request.data["threshold_seconds"]
+            # Verifies that threshold parameter is a valid numeric or string type rather than boolean.
             if isinstance(val, bool) or not isinstance(val, (int, str)):
+                # Rejects invalid non-numeric threshold parameters with HTTP 400.
                 return Response(
                     {"error": "threshold_seconds must be a valid integer.", "code": "INVALID_THRESHOLD_SECONDS"},
                     status=400,
