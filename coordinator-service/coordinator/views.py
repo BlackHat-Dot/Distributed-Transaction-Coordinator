@@ -2025,7 +2025,9 @@ def _run_saga(
             except (ValueError, TypeError):
                 # Suppresses casting failure to preserve initial precalculated amount.
                 pass
+            # Verifies that valid total amount was parsed and decline simulation is not active.
             if actual_amount is not None and not simulate_decline:
+                # Overrides precalculated amount with authoritative amount from inventory.
                 amount = actual_amount
                 update_fields["amount"] = amount
 
