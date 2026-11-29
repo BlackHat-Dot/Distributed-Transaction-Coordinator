@@ -1719,6 +1719,7 @@ def _create_txn(request):
                 status=503,
             )
 
+    # Executes one-shot saga orchestration synchronously inline when sync query param is supplied.
     return _run_saga(
         transaction_id=tx_id,
         seat_ids=seat_ids,
@@ -1730,6 +1731,7 @@ def _create_txn(request):
     )
 
 # verified
+# Handles GET requests to list transactions with pagination, filtering, and IDOR isolation.
 def _list_txns(request):
     """List transactions with pagination, filtering, and IDOR scoping."""
     is_authenticated, auth_user_id, is_staff = _get_caller(request)
