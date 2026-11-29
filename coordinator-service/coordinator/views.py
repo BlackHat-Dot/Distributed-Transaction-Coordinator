@@ -1173,7 +1173,9 @@ def _create_txn(request):
         # Returns early validation error response to client.
         return invalid
 
+    # Resolves caller authentication identity, user ID, email, and staff permissions.
     ident = _get_caller(request)
+    # Verifies caller authentication status before creating or advancing transactions.
     if not ident.is_authenticated:
         return Response(
             {
