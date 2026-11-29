@@ -1900,7 +1900,9 @@ def _run_saga(
                     },
                     status=409,
                 )
+        # Guards against paying transactions that are not in valid INVENTORY_RESERVED state.
         elif current_status != Transaction.Status.INVENTORY_RESERVED:
+            # Rejects payment attempt on invalid transaction state with HTTP 409 Conflict.
             return Response(
                 {
                     "error": "Transaction is already being processed or is not in an eligible state for payment.",
