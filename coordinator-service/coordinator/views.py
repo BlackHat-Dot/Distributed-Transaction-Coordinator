@@ -775,7 +775,9 @@ def trigger_recovery_sweep(request):
             try:
                 # Converts threshold parameter string or float to integer.
                 raw_threshold = int(val)
+                # Verifies that recovery age threshold is non-negative.
                 if raw_threshold < 0:
+                    # Rejects negative threshold values with HTTP 400.
                     return Response(
                         {"error": "threshold_seconds must be a non-negative integer.", "code": "INVALID_THRESHOLD_SECONDS"},
                         status=400,
