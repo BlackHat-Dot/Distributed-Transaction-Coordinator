@@ -1957,6 +1957,7 @@ def _run_saga(
     if response.status_code != 200:
         # Deserializes error payload from downstream inventory response.
         body = _parse_json_response(response)
+        # Records INVENTORY_RESERVE_FAILED status and upstream error payload in saga log.
         transitioned = _set_status_with_event(
             transaction_id,
             Transaction.Status.INVENTORY_RESERVE_FAILED,
@@ -1965,6 +1966,7 @@ def _run_saga(
             http_status_code=response.status_code,
             http_payload=body,
         )
+        # Evaluates whether status transition succeeded without concurrent interference.
         if not transitioned:
             return Response(
                 {
