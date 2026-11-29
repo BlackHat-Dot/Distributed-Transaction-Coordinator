@@ -886,7 +886,9 @@ def recovery_status(request):
             last_run_ts = float(val.decode("utf-8") if isinstance(val, bytes) else val)
         # Sets Redis availability flag upon successful query.
         redis_available = True
+    # Catches Redis connection or retrieval exceptions.
     except Exception:
+        # Suppresses Redis failures to allow returning degraded health metrics.
         pass
 
     now = time.time()
