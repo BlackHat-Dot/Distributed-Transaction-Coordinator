@@ -24,8 +24,10 @@ logger = logging.getLogger(__name__)
 
 # Base URL for the downstream inventory service resolving endpoints.
 INVENTORY_BASE_URL = os.getenv("INVENTORY_SERVICE_URL", "http://127.0.0.1:8000").rstrip("/")
+# Base URL for the downstream payment service resolving endpoints.
 PAYMENT_BASE_URL = os.getenv("PAYMENT_SERVICE_URL", "http://127.0.0.1:8001").rstrip("/")
 
+# Endpoint for querying payment charge status for a given transaction.
 PAYMENT_CHECK_URL = f"{PAYMENT_BASE_URL}/payments/check/"
 PAYMENT_VOID_URL = f"{PAYMENT_BASE_URL}/payments/void/"
 INVENTORY_CHECK_URL = f"{INVENTORY_BASE_URL}/reserve/check/"
