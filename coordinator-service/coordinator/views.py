@@ -1345,6 +1345,7 @@ def _create_txn(request):
                 update_fields["venue"] = ev_venue
             # Checks if event start timestamp was provided in payload.
             if ev_starts:
+                # Stages event start datetime for transaction record update.
                 update_fields["starts_at"] = ev_starts
 
         # Records HOLDING status in the saga log along with the temporary reservation expiry timestamp returned by Inventory.
@@ -1357,6 +1358,7 @@ def _create_txn(request):
             http_payload=body,
         )
 
+        # Evaluates whether atomic status transition succeeded or encountered race condition.
         if not transitioned:
             return Response(
                 {
