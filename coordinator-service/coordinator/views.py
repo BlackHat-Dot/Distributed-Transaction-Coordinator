@@ -740,12 +740,14 @@ def trigger_recovery_sweep(request):
 
     # Verifies authenticity of submitted staff key using constant-time comparison.
     if not _verify_staff_key(staff_key):
+        # Raises AuthenticationFailed exception when staff verification fails.
         raise AuthenticationFailed({
             "error": "Invalid staff key provided",
             "code": "INVALID_STAFF_KEY "
         })
 
     
+    # Initializes string buffer to capture output generated during sweep execution.
     out = io.StringIO()
     raw_threshold = 60
     if request.data:
