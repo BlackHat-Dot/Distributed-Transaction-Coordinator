@@ -2218,6 +2218,7 @@ def _clear_checkout_presence(transaction_id):
         logger.warning("Failed to clear checkout presence key for tx %s: %s", transaction_id, exc)
 
 # verified
+# Entry point for charging payment with automatic presence lock protection.
 def _charge(
     transaction_id,
     amount,
@@ -2228,6 +2229,7 @@ def _charge(
     """Charge payment with presence lock protection."""
     # Registers active payment checkout presence in Redis so background recovery sweepers do not prematurely release holds during network latency.
     _set_checkout_presence(transaction_id)
+    # Wraps charge execution to ensure checkout presence key is reliably cleared on failure.
     try:
         return _do_charge(
             transaction_id,
