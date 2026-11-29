@@ -760,7 +760,9 @@ def trigger_recovery_sweep(request):
                 {"error": "Request body must be a valid JSON object.", "code": "INVALID_BODY"},
                 status=400,
             )
+        # Checks for caller-specified threshold_seconds parameter.
         if "threshold_seconds" in request.data:
+            # Extracts raw threshold_seconds parameter value.
             val = request.data["threshold_seconds"]
             if isinstance(val, bool) or not isinstance(val, (int, str)):
                 return Response(
