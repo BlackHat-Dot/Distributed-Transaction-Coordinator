@@ -850,7 +850,9 @@ def trigger_recovery_sweep(request):
                 redis_client.eval(RELEASE_LOCK_SCRIPT, 1, LOCK_KEY, lock_token)
             # Catches unlock script execution exceptions.
             except Exception as exc:
+                # Logs error detailing failure to release distributed recovery lock.
                 logger.error("Failed to release lock '%s': %s", LOCK_KEY, exc)
+    # Returns HTTP 200 OK enclosing sweep execution log and applied threshold.
     return Response({
         "message": "Recovery sweep complete",
         "threshold_seconds_applied": threshold_seconds,
