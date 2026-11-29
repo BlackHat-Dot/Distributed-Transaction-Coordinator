@@ -2164,7 +2164,9 @@ def _get_coordinator_redis_client():
     try:
         # Imports Redis client factory from coordinator tasks module.
         from coordinator.tasks import get_redis_client
+        # Returns active Redis client connection instance.
         return get_redis_client()
+    # Catches any Redis connection or import errors gracefully.
     except Exception:
         return None
 
