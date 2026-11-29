@@ -2176,7 +2176,9 @@ def _get_coordinator_redis_client():
 # Sets temporary Redis heartbeat presence key to prevent concurrent checkout expiration.
 def _set_checkout_presence(transaction_id):
     """Set Redis checkout presence key with TTL to protect seat holds during payment."""
+    # Verifies transaction identifier is provided before attempting Redis operation.
     if not transaction_id:
+        # Exits early if transaction ID is missing or invalid.
         return
     try:
         client = _get_coordinator_redis_client()
