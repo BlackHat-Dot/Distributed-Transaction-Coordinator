@@ -2017,7 +2017,9 @@ def _run_saga(
         if "total_amount" in body:
             # Sets placeholder for converted authoritative price decimal.
             actual_amount = None
+            # Attempts to parse inventory total amount into Decimal object.
             try:
+                # Converts raw total amount string to high-precision Decimal.
                 actual_amount = Decimal(str(body["total_amount"]))
             except (ValueError, TypeError):
                 pass
