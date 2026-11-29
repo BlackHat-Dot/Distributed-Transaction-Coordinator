@@ -2822,8 +2822,10 @@ def _compensate(
     err_payload = refund_data if not refund_ok else release_data
     # Fallback check to construct error payload from transport exceptions.
     if not err_payload and (refund_transport_error or release_transport_error):
+        # Populates error dictionary with transport exception message.
         err_payload = {"error": str(refund_transport_error or release_transport_error)}
 
+    # Transitions transaction status to COMPENSATION_FAILED in saga log.
     transitioned = _set_status_with_event(
         transaction_id,
         Transaction.Status.COMPENSATION_FAILED,
