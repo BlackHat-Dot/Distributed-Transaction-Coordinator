@@ -1768,7 +1768,9 @@ def _list_txns(request):
         try:
             # Clamps page number to positive integer floor of 1.
             page = max(1, int(page_param))
+            # Computes zero-indexed database record offset from 1-indexed page number and limit.
             offset = (page - 1) * limit
+        # Handles non-integer or malformed page query string values.
         except (ValueError, TypeError):
             offset = 0
     else:
