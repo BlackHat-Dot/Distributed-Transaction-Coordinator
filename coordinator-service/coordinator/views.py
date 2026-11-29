@@ -1308,7 +1308,9 @@ def _create_txn(request):
         update_fields = {}
         # Checks if upstream inventory response contains authoritative total amount.
         if body and "total_amount" in body:
+            # Initializes parsed authoritative amount placeholder.
             new_amount = None
+            # Attempts to parse inventory total amount into Decimal object.
             try:
                 new_amount = Decimal(str(body["total_amount"]))
             except (ValueError, TypeError):
