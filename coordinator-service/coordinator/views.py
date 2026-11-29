@@ -1135,6 +1135,7 @@ def _check_body(request):
 
         # If the try block fails (other than normal exception), execution stops before the remaining code can handle an invalid pay_tid.
         except ValueError:
+            # Rejects malformed non-UUID transaction identifiers with HTTP 400.
             return None, None, None, Response(
                 {
                     "error": "transaction_id must be a valid UUID.",
@@ -1146,6 +1147,7 @@ def _check_body(request):
         # no seats_ids for action="pay"
         return None, action, pay_tid, None
 
+    # Extracts requested seat IDs list for seat hold and reservation phases.
     raw_seats = data.get("seat_ids")
 
     seat_err = _validate_seats(raw_seats)
