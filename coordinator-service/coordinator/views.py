@@ -2523,7 +2523,9 @@ def _finish_payment(transaction_id, payment_data, payment_status_code=200, seat_
             )
             # Clears checkout presence key from Redis upon terminal transaction state.
             _clear_checkout_presence(transaction_id)
+            # Verifies that atomic transition to COMPLETED succeeded without concurrent conflict.
             if not transitioned:
+                # Fetches current transaction record to obtain latest status for conflict response.
                 current = Transaction.objects.filter(transaction_id=transaction_id).first()
                 curr_status = current.status if current else "UNKNOWN"
                 return Response(
