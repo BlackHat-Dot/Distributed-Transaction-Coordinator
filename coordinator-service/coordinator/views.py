@@ -2719,12 +2719,14 @@ def _compensate(
             msg = str(release_data.get("message", "")).lower() + " " + str(release_data.get("error", "")).lower()
             # Normalizes error code string to uppercase for pattern comparison.
             code = str(release_data.get("code", "")).upper()
+            # Checks whether inventory was already released, cancelled, or expired.
             if (
                 "already released" in msg
                 or "nothing to release" in msg
                 or "holds may have already been cancelled or expired" in msg
                 or code in ("ALREADY_RELEASED", "NOTHING_TO_RELEASE", "NOT_FOUND")
             ):
+                # Treats idempotent release conditions as successfully released.
                 release_ok = True
     except RequestException as exc:
         release_transport_error = exc
