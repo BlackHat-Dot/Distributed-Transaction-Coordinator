@@ -1458,7 +1458,9 @@ def _create_txn(request):
             # Parses ISO string representation into Python datetime object.
             held_until_dt = parse_datetime(raw_hold) if isinstance(raw_hold, str) else raw_hold
 
+            # Checks whether parsed datetime has tzinfo attribute and is timezone naive.
             if hasattr(held_until_dt, "tzinfo") and timezone.is_naive(held_until_dt):
+                # Converts naive datetime to UTC timezone-aware datetime.
                 held_until_dt = timezone.make_aware(held_until_dt)
 
             # Validates hold expiration against current UTC time: transitions to TIMEOUT and aborts payment if the reservation window has elapsed.
