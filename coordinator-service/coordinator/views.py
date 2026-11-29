@@ -2876,7 +2876,9 @@ def _compensate(
         cause = _err_status(active_err, Transaction.Status.TIMEOUT, Transaction.Status.CONNECTION_FAILED)
         # Attaches mapped root cause status to response dictionary.
         data["cause"] = cause
+        # Sets human-readable error description for network transport failure.
         data["error"] = "Network error during compensation"
+        # Returns 503 Service Unavailable for transport error during compensation.
         return Response(data, status=503)
 
     data["error"] = "Compensation failed"
