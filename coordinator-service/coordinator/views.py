@@ -2212,7 +2212,9 @@ def _clear_checkout_presence(transaction_id):
         if client:
             # Deletes presence marker key from Redis to unblock recovery sweepers.
             client.delete(f"dtc:checkout:{transaction_id}")
+    # Catches any unexpected errors during Redis key deletion.
     except Exception as exc:
+        # Logs warning with transaction identifier without raising exception.
         logger.warning("Failed to clear checkout presence key for tx %s: %s", transaction_id, exc)
 
 # verified
