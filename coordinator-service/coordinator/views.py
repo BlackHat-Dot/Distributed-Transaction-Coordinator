@@ -1791,7 +1791,9 @@ def _list_txns(request):
     # Applies tenant access control filters unless caller possesses administrative staff rights.
     if not is_staff:
         # Filters transaction queryset strictly by authenticated caller's user_id to prevent Insecure Direct Object Reference (IDOR) data leaks.
+        # Checks if caller has a valid resolved user identifier for ownership filtering.
         if auth_user_id:
+            # Constrains transaction results to records belonging to current caller.
             queryset = queryset.filter(user_id=auth_user_id)
         else:
             return Response({"count": 0, "limit": limit, "offset": offset, "results": []})
