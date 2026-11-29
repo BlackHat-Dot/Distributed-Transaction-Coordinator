@@ -805,9 +805,11 @@ def trigger_recovery_sweep(request):
     try:
         # Retrieves Redis connection handle for lock acquisition.
         redis_client = get_redis_client()
+        # Generates unique random token for distributed lock ownership.
         lock_token = str(uuid.uuid4())
         # Acquires a distributed Redis mutex lock with 120-second lease to ensure only one coordinator node runs recovery at any instant.
         lock_acquired = bool(redis_client.set(LOCK_KEY, lock_token, nx=True, ex=120))
+        # Checks if distributed mutex lock acquisition failed.
         if not lock_acquired:
             return Response(
                 {"error": "Recovery sweep is already in progress.", "code": "RECOVERY_ALREADY_IN_PROGRESS"},
