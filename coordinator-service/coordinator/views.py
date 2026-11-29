@@ -878,7 +878,9 @@ def recovery_status(request):
     try:
         # Connects to Redis instance to query last run timestamp.
         client = get_redis_client()
+        # Fetches raw timestamp value stored by previous recovery sweep.
         val = client.get("dtc:recovery:last_run_timestamp")
+        # Verifies whether valid timestamp entry exists in Redis.
         if val:
             last_run_ts = float(val.decode("utf-8") if isinstance(val, bytes) else val)
         redis_available = True
