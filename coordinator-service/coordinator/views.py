@@ -895,8 +895,10 @@ def recovery_status(request):
     now = time.time()
     # Expected Celery Beat background recovery cycle interval in seconds.
     cycle = 90.0
+    # Defaults sweeper operational status to active.
     status = "active"
 
+    # Verifies whether last recovery sweep timestamp exists.
     if last_run_ts:
         elapsed = max(0.0, now - last_run_ts)
         # Evaluates background Celery Beat sweeper health by checking whether the elapsed time exceeds the 90-second scheduled sweep interval.
