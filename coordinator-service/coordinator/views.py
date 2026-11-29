@@ -2099,8 +2099,10 @@ def _run_saga(
 # =============================================================================
 
 # verified
+# Invokes Inventory service API to place temporary hold on requested seat IDs.
 def _reserve(transaction_id, seat_ids, user_id=None, user_email=None):
     """Call downstream Inventory service to reserve seats."""
+    # Generates or extracts correlation ID for end-to-end distributed tracing.
     cid = _corr_id(transaction_id)
     headers = {
         "X-Correlation-ID": cid,
