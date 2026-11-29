@@ -545,7 +545,9 @@ def transaction_stream(request, transaction_id):
                 except Exception:
                     # Suppresses connection closure errors during teardown.
                     pass
+            # Protects database connection cleanup with try-except block.
             try:
+                # Imports connection teardown helper to prevent connection leaks.
                 from django.db import close_old_connections
                 close_old_connections()
             except Exception:
