@@ -1076,12 +1076,14 @@ def _check_body(request):
             status=400,
         )
 
+    # Resolves whitelist set of permissible payload fields based on specified action mode.
     allowed_fields = {
         None: {"seat_ids"},
         "hold": {"action", "seat_ids"},
         "pay": {"action", "transaction_id"},
     }[action]
 
+    # Dynamically allows coordinator fault-injection parameter when chaos testing is enabled.
     if _faults_on():
         allowed_fields |= {
             "coordinator"
