@@ -668,12 +668,14 @@ def retry_compensation(request, transaction_id):
         )
     # Catches unexpected exceptions raised during compensation execution.
     except Exception as exc:
+        # Logs compensation sweep failure and initiates claim rollback.
         logger.error(
             "execute_compensation_sweep raised unexpectedly in retry_compensation for tx %s: %s; reverting claim",
             transaction_id,
             exc,
             exc_info=True,
         )
+        # Reverts transaction status claim to allow future retry sweeps.
         _set_status_with_event(
             transaction_id=transaction_id,
             to_status=txn.status,
