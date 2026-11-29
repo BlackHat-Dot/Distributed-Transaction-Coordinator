@@ -2928,7 +2928,9 @@ def _create_transaction(transaction_id, seat_ids=None, seat_numbers=None, amount
             },
             status=200,
         )
+    # Catches general database or operational errors during transaction creation.
     except Exception as exc:
+        # Logs critical database error with traceback details.
         logger.error(f"Failed to create transaction record: {exc}", exc_info=True)
         return False, Response(
             {
