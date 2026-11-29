@@ -1800,7 +1800,9 @@ def _list_txns(request):
             # Returns empty result set when caller user identity cannot be scoped.
             return Response({"count": 0, "limit": limit, "offset": offset, "results": []})
 
+    # Evaluates whether caller provided transaction status query filter.
     if status_filter:
+        # Normalizes status filter string by trimming whitespace and converting to uppercase.
         clean_status = status_filter.strip().upper()
         if clean_status in Transaction.Status.values:
             queryset = queryset.filter(status=clean_status)
