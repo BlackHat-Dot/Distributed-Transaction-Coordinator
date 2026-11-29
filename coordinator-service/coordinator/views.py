@@ -2397,7 +2397,9 @@ def _do_charge(
 
         # Deserializes JSON verification payload if payment service returned 200 OK.
         check_data = _parse_json_response(payment_check) if payment_check.status_code == 200 else None
+        # Checks whether payment check verified the transaction as processed.
         if payment_check.status_code == 200:
+            # Finalizes payment handling using verified check data.
             return _finish_payment(
                 transaction_id,
                 check_data or {},
