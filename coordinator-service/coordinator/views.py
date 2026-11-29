@@ -2838,7 +2838,9 @@ def _compensate(
     _clear_checkout_presence(transaction_id)
     # Verifies atomic transition to COMPENSATION_FAILED completed without race.
     if not transitioned:
+        # Loads current transaction instance to retrieve status for conflict response.
         current = Transaction.objects.filter(transaction_id=transaction_id).first()
+        # Extracts status from transaction or defaults to UNKNOWN.
         curr_status = current.status if current else "UNKNOWN"
         return Response(
             {
