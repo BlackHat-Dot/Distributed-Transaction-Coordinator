@@ -1210,7 +1210,9 @@ def _create_txn(request):
     # Phase 1: HOLD
     # Phase 1 branch executing seat hold reservation without immediate payment capture.
     if action == "hold":
+        # Generates new unique UUID identifier for hold transaction.
         tx_id = str(uuid.uuid4())
+        # Sets transaction ID as correlation ID for request tracing.
         set_correlation_id(tx_id)
 
         amount, seat_ids, seat_numbers, price_error = _get_prices(
