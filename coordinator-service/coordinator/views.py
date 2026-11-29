@@ -2555,10 +2555,12 @@ def _finish_payment(transaction_id, payment_data, payment_status_code=200, seat_
 
         # Transport failure or gateway errors after retries: leave in PAYMENT_PROCESSING for recovery sweep
         if confirm_resp is None or confirm_resp.status_code in (502, 503, 504):
+            # Logs warning that inventory confirmation is deferred to background recovery sweep.
             logger.warning(
                 "Inventory confirm timed out or returned gateway error twice for tx %s; leaving in PAYMENT_PROCESSING for sweep retry.",
                 transaction_id,
             )
+            # Returns 503 Service Unavailable indicating confirmation retry is deferred to recovery sweep.
             return Response(
                 {
                     "transaction_id": str(transaction_id),
