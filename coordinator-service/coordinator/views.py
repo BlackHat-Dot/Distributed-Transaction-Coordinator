@@ -2711,7 +2711,9 @@ def _compensate(
         release_status_code = release_response.status_code
         # Deserializes JSON response payload from inventory release call.
         release_data = _parse_json_response(release_response)
+        # Evaluates whether inventory release returned successful HTTP 200 status.
         release_ok = (release_status_code == 200)
+        # Checks if release response indicates an expected idempotent release condition.
         if not release_ok and isinstance(release_data, dict):
             msg = str(release_data.get("message", "")).lower() + " " + str(release_data.get("error", "")).lower()
             code = str(release_data.get("code", "")).upper()
