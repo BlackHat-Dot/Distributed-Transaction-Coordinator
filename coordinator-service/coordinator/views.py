@@ -2021,7 +2021,9 @@ def _run_saga(
             try:
                 # Converts raw total amount string to high-precision Decimal.
                 actual_amount = Decimal(str(body["total_amount"]))
+            # Catches invalid numerical formats or casting exceptions.
             except (ValueError, TypeError):
+                # Suppresses casting failure to preserve initial precalculated amount.
                 pass
             if actual_amount is not None and not simulate_decline:
                 amount = actual_amount
