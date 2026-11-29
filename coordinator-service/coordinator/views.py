@@ -711,8 +711,10 @@ def retry_compensation(request, transaction_id):
         response_data["refund_response"] = outcome["refund_response"]
     # Attaches error details if present in sweep outcome.
     if "error" in outcome:
+        # Injects error string into output response.
         response_data["error"] = outcome["error"]
 
+    # Returns formatted compensation sweep outcome and HTTP status code.
     return Response(response_data, status=outcome["status_code"])
 
 # verified
