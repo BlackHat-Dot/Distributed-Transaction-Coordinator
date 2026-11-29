@@ -2256,7 +2256,9 @@ def _do_charge(
     user_email=None,
 ):
     """Execute payment charge HTTP call and handle transport or 5xx verification."""
+    # Generates or retrieves correlation ID for tracking payment charge request.
     cid = _corr_id(transaction_id)
+    # Constructs HTTP headers containing correlation ID and internal service key.
     headers = {
         "X-Correlation-ID": cid,
         "X-Internal-Service-Key": INTERNAL_SERVICE_KEY,
