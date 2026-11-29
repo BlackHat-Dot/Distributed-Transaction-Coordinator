@@ -2264,6 +2264,7 @@ def _do_charge(
         "X-Internal-Service-Key": INTERNAL_SERVICE_KEY,
     }
 
+    # Protects remote payment charge HTTP invocation against connection and timeout errors.
     try:
         # Dispatches payment deduction request to downstream Payment service with strict connect and read timeouts.
         payment_response = _http(
@@ -2278,6 +2279,7 @@ def _do_charge(
             headers=headers,
             timeout=REQUEST_TIMEOUT,
         )
+    # Catches network drops, connect timeouts, and transport errors during payment charge.
     except RequestException as exc:
         uncertain_status = _err_status(
             exc, Transaction.Status.PAYMENT_TIMEOUT, Transaction.Status.PAYMENT_CONNECTION_ERROR
