@@ -2766,9 +2766,11 @@ def _compensate(
                     refund_ok = True
         # Catches network and transport errors during payment refund HTTP call.
         except RequestException as exc:
+            # Stores refund transport error for error payload and status attribution.
             refund_transport_error = exc
 
     # 3. Finalize outcome
+    # Checks if both seat release and payment refund completed successfully.
     if release_ok and refund_ok:
         transitioned = _set_status_with_event(
             transaction_id,
