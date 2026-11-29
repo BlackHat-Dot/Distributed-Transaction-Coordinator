@@ -2184,7 +2184,9 @@ def _set_checkout_presence(transaction_id):
     try:
         # Obtains Redis client instance for caching and locking operations.
         client = _get_coordinator_redis_client()
+        # Checks whether active Redis client connection was successfully retrieved.
         if client:
+            # Calculates key time-to-live based on maximum read timeout plus safety buffer.
             ttl = int(REQUEST_READ_TIMEOUT + 60)
             client.set(f"dtc:checkout:{transaction_id}", "1", ex=ttl)
     except Exception as exc:
