@@ -2294,7 +2294,9 @@ def _do_charge(
             http_status_code=None,
             http_payload=None,
         )
+        # Verifies that uncertain status transition succeeded without concurrent resolution.
         if not transitioned:
+            # Returns 409 Conflict if another worker concurrently altered transaction state.
             return Response(
                 {
                     "error": "Transaction was concurrently modified or resolved",
