@@ -2772,6 +2772,7 @@ def _compensate(
     # 3. Finalize outcome
     # Checks if both seat release and payment refund completed successfully.
     if release_ok and refund_ok:
+        # Atomically transitions transaction status to COMPENSATED in saga log.
         transitioned = _set_status_with_event(
             transaction_id,
             Transaction.Status.COMPENSATED,
@@ -2780,6 +2781,7 @@ def _compensate(
             http_status_code=release_status_code or 200,
             http_payload=release_data,
         )
+        # Removes presence lock from Redis upon reaching COMPENSATED terminal state.
         _clear_checkout_presence(transaction_id)
         if not transitioned:
             current = Transaction.objects.filter(transaction_id=transaction_id).first()
