@@ -2385,6 +2385,7 @@ def _do_charge(
             )
         # Catches network errors encountered during post-5xx verification query.
         except RequestException:
+            # Returns 503 Service Unavailable when payment check call fails.
             return Response(
                 {
                     "transaction_id": str(transaction_id),
@@ -2394,6 +2395,7 @@ def _do_charge(
                 status=503,
             )
 
+        # Deserializes JSON verification payload if payment service returned 200 OK.
         check_data = _parse_json_response(payment_check) if payment_check.status_code == 200 else None
         if payment_check.status_code == 200:
             return _finish_payment(
