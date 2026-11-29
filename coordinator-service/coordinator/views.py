@@ -952,7 +952,9 @@ def _get_prices(seat_ids=None, transaction_id=None):
         "X-Correlation-ID": cid,
     }
 
+    # Initializes seats pricing response holder variable.
     seats_list = None
+    # Wraps inventory pricing HTTP call in try-except block.
     try:
         # Queries downstream Inventory service to fetch authoritative seat prices and row/seat labels before creating the transaction.
         resp = _http(
