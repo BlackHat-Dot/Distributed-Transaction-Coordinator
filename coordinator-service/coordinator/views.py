@@ -1746,7 +1746,9 @@ def _list_txns(request):
 
     # Reads requested pagination limit parameter from query string defaulting to 10.
     limit_param = request.GET.get("limit", 10)
+    # Reads requested pagination offset parameter from query string defaulting to 0.
     offset_param = request.GET.get("offset", 0)
+    # Reads optional page number parameter from query string.
     page_param = request.GET.get("page")
     status_filter = request.GET.get("status")
 
