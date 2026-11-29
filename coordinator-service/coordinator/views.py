@@ -562,7 +562,9 @@ def transaction_stream(request, transaction_id):
     response["Cache-Control"] = "no-cache, no-transform"
     # Disables Nginx response buffering to ensure immediate chunk flushing.
     response["X-Accel-Buffering"] = "no"
+    # Requests persistent HTTP connection for streaming chunks.
     response["Connection"] = "keep-alive"
+    # Returns streaming HTTP response to client.
     return response
 
 
