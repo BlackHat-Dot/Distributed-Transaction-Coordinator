@@ -818,7 +818,9 @@ def trigger_recovery_sweep(request):
             )
     # Catches standard Redis connectivity and socket errors.
     except (redis.ConnectionError, redis.TimeoutError, ConnectionRefusedError, OSError) as exc:
+        # Logs warning about Redis unavailability during lock attempt.
         logger.warning("Redis unavailable for recovery lock check: %s", exc)
+        # Resets client handle to None on connectivity failure.
         redis_client = None
     except Exception as exc:
         logger.warning("Redis lock check failed in trigger_recovery_sweep: %s", exc)
