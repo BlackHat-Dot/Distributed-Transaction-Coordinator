@@ -2054,8 +2054,10 @@ def _run_saga(
                 update_fields["venue"] = ev_venue
             # Checks if valid start timestamp was parsed from payload.
             if ev_starts:
+                # Stages event start timestamp to be persisted on the transaction.
                 update_fields["starts_at"] = ev_starts
 
+    # Checks whether any event or price fields need to be persisted to database.
     if update_fields:
         update_fields["updated_at"] = Now()
         Transaction.objects.filter(transaction_id=transaction_id).update(**update_fields)
