@@ -1333,7 +1333,9 @@ def _create_txn(request):
             ev_venue = ev_info.get("venue")
             # Extracts start datetime representation from event dictionary.
             raw_starts = ev_info.get("starts_at")
+            # Normalizes ISO datetime string to timezone-aware datetime object.
             ev_starts = parse_datetime(raw_starts) if isinstance(raw_starts, str) else raw_starts
+            # Checks if valid event name was provided in event payload.
             if ev_name:
                 update_fields["event_name"] = ev_name
             if ev_venue:
