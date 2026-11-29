@@ -1215,10 +1215,12 @@ def _create_txn(request):
         # Sets transaction ID as correlation ID for request tracing.
         set_correlation_id(tx_id)
 
+        # Queries downstream Inventory service to calculate total price and seat designators.
         amount, seat_ids, seat_numbers, price_error = _get_prices(
             seat_ids=seat_ids,
             transaction_id=tx_id,
         )
+        # Checks if price calculation or seat availability lookup produced an error.
         if price_error:
             return price_error
 
