@@ -1785,8 +1785,10 @@ def _list_txns(request):
             # Resets offset to 0 when offset parameter parsing fails.
             offset = 0
 
+    # Initializes base transaction query ordered chronologically by newest records first.
     queryset = Transaction.objects.all().order_by("-created_at")
 
+    # Applies tenant access control filters unless caller possesses administrative staff rights.
     if not is_staff:
         # Filters transaction queryset strictly by authenticated caller's user_id to prevent Insecure Direct Object Reference (IDOR) data leaks.
         if auth_user_id:
