@@ -2204,7 +2204,9 @@ def _clear_checkout_presence(transaction_id):
     if not transaction_id:
         # Exits early when transaction ID is missing or empty.
         return
+    # Safely wraps Redis key deletion in error handler.
     try:
+        # Obtains Redis client instance to remove checkout presence.
         client = _get_coordinator_redis_client()
         if client:
             client.delete(f"dtc:checkout:{transaction_id}")
