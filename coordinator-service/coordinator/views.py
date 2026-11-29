@@ -658,6 +658,7 @@ def retry_compensation(request, transaction_id):
 
     # Wraps compensation sweep execution in try-except block to handle unexpected failures.
     try:
+        # Executes downstream compensation sweep across payment and inventory services.
         outcome = execute_compensation_sweep(
             transaction_id=transaction_id,
             actor=SagaEvent.ACTOR_RETRY,
@@ -665,6 +666,7 @@ def retry_compensation(request, transaction_id):
             get_func=_http,
             post_func=_http,
         )
+    # Catches unexpected exceptions raised during compensation execution.
     except Exception as exc:
         logger.error(
             "execute_compensation_sweep raised unexpectedly in retry_compensation for tx %s: %s; reverting claim",
