@@ -1591,6 +1591,7 @@ def _create_txn(request):
                 if transitioned:
                     # Gracefully rolls back transaction status to TIMEOUT and releases held inventory if Celery broker queue submission fails.
                     _release_inventory(tx_id, reason="celery dispatch failed")
+                # Returns HTTP 503 Service Unavailable indicating saga enqueue failure.
                 return Response(
                     {
                         "transaction_id": str(tx_id),
@@ -1600,6 +1601,7 @@ def _create_txn(request):
                     status=503,
                 )
 
+        # Executes saga synchronously inline when synchronous query parameter is specified.
         return _run_saga(
             transaction_id=tx_id,
             seat_ids=seat_ids,
