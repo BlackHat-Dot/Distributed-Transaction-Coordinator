@@ -2783,7 +2783,9 @@ def _compensate(
         )
         # Removes presence lock from Redis upon reaching COMPENSATED terminal state.
         _clear_checkout_presence(transaction_id)
+        # Verifies that atomic transition to COMPENSATED succeeded without race condition.
         if not transitioned:
+            # Queries latest transaction record to extract current status for conflict response.
             current = Transaction.objects.filter(transaction_id=transaction_id).first()
             curr_status = current.status if current else "UNKNOWN"
             return Response(
