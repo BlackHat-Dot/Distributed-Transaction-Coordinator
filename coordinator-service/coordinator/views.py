@@ -1755,7 +1755,9 @@ def _list_txns(request):
 
     # Guards integer conversion of pagination limit parameter.
     try:
+        # Clamps page size limit between minimum 1 and maximum 100 records.
         limit = max(1, min(int(limit_param), 100))
+    # Catches non-integer or malformed limit query parameters.
     except (ValueError, TypeError):
         limit = 10
 
