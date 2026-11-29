@@ -1113,11 +1113,13 @@ def _check_body(request):
 
     # Evaluates whether request is for payment phase of two-phase checkout.
     if action == "pay":
+        # Extracts transaction ID string from request payload for payment execution.
         raw_tid = data.get("transaction_id")
 
         # If provided {"transaction_id": True}
         # try ... except handles it.
         if not raw_tid:
+            # Rejects payment phase requests lacking transaction_id with HTTP 400.
             return None, None, None, Response(
                 {
                     "error": "transaction_id is required for action='pay'.",
