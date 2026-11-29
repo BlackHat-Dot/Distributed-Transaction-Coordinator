@@ -1051,6 +1051,7 @@ def _check_body(request):
 
     # Validates that request data is formatted as a JSON object dictionary.
     if not isinstance(data, dict):
+        # Rejects non-dictionary request payloads with HTTP 400 Bad Request.
         return None, None, None, Response(
             {
                 "error": "Request body must be a valid JSON object.",
@@ -1060,6 +1061,7 @@ def _check_body(request):
         )
 
     # None enables legacy full saga for live executives (For demo version)
+    # Resolves optional saga action or defaults to None for full legacy saga flow.
     action = data.get("action") or None
 
 
