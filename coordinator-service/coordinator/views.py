@@ -1764,7 +1764,9 @@ def _list_txns(request):
 
     # Evaluates whether 1-indexed page parameter was provided instead of raw offset.
     if page_param:
+        # Handles integer conversion of 1-indexed page parameter.
         try:
+            # Clamps page number to positive integer floor of 1.
             page = max(1, int(page_param))
             offset = (page - 1) * limit
         except (ValueError, TypeError):
