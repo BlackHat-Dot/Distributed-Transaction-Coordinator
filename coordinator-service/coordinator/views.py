@@ -964,7 +964,9 @@ def _get_prices(seat_ids=None, transaction_id=None):
             headers=headers,
             timeout=REQUEST_TIMEOUT,
         )
+        # Verifies whether Inventory service responded with HTTP 200 OK.
         if resp.status_code == 200:
+            # Parses JSON response body containing seat metadata and pricing.
             seats_list = resp.json()
     except Exception as exc:
         return None, None, None, Response(
