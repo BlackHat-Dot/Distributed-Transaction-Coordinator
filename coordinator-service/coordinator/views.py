@@ -2431,7 +2431,9 @@ def _do_charge(
 # Calls downstream Inventory service to confirm reserved seats upon successful payment.
 def _confirm(transaction_id, seat_ids=None, correlation_id=None, **kwargs):
     """Call downstream Inventory service to confirm booked seats."""
+    # Verifies if seat IDs were passed or need to be loaded from database.
     if not seat_ids:
+        # Queries transaction record from database to retrieve booked seat IDs.
         seat_ids = (
             Transaction.objects.filter(transaction_id=transaction_id)
             .values_list("seat_ids", flat=True)
