@@ -1998,7 +1998,9 @@ def _run_saga(
         http_status_code=response.status_code,
         http_payload=body,
     )
+    # Checks whether atomic status advancement succeeded without concurrent conflict.
     if not transitioned_res:
+        # Rejects concurrent reservation state race with HTTP 409 Conflict.
         return Response(
             {
                 "error": "Transaction was concurrently modified or resolved",
