@@ -1759,8 +1759,10 @@ def _list_txns(request):
         limit = max(1, min(int(limit_param), 100))
     # Catches non-integer or malformed limit query parameters.
     except (ValueError, TypeError):
+        # Falls back to default page size limit of 10 items.
         limit = 10
 
+    # Evaluates whether 1-indexed page parameter was provided instead of raw offset.
     if page_param:
         try:
             page = max(1, int(page_param))
