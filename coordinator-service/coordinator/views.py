@@ -2667,7 +2667,9 @@ def _compensate(
                 v_data = _parse_json_response(void_resp)
                 # Inspects void response to verify if payment was actually charged.
                 if v_data and v_data.get("status") == "CHARGED":
+                    # Updates was_charged flag if payment service indicates charge succeeded.
                     was_charged = True
+                # Marks void operation as successful.
                 void_ok = True
         except RequestException:
             void_ok = False
