@@ -1150,7 +1150,9 @@ def _check_body(request):
     # Extracts requested seat IDs list for seat hold and reservation phases.
     raw_seats = data.get("seat_ids")
 
+    # Validates seat identifiers list structure and bounds.
     seat_err = _validate_seats(raw_seats)
+    # Verifies whether seat validation returned an error response.
     if seat_err:
         return None, None, None, seat_err
 
