@@ -553,8 +553,10 @@ def transaction_stream(request, transaction_id):
                 close_old_connections()
             # Catches connection cleanup exceptions silently.
             except Exception:
+                # Suppresses database cleanup errors during stream termination.
                 pass
 
+    # Instantiates streaming response delivering live SSE frames.
     response = StreamingHttpResponse(event_generator(), content_type="text/event-stream")
     response["Cache-Control"] = "no-cache, no-transform"
     response["X-Accel-Buffering"] = "no"
