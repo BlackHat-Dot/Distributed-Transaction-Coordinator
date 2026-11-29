@@ -1020,7 +1020,9 @@ def _validate_seats(seats):
     if not isinstance(seats, list) or not seats or any(type(s) is not int for s in seats):
         # Rejects invalid seat_ids format with HTTP 400 Bad Request.
         return Response({"error": "seat_ids is required and must be a non-empty list of integers.", "code": "INVALID_SEAT_IDS"}, status=400)
+    # Verifies that all seat IDs in request are unique to prevent duplicate booking.
     if len(seats) != len(set(seats)):
+        # Rejects duplicate seat reservations with HTTP 400 Bad Request.
         return Response({"error": "Duplicate seat_ids are not allowed.", "code": "DUPLICATE_SEATS"}, status=400)
     # Enforces system-wide seat booking ceiling per transaction to prevent bot scalping and inventory hoarding.
     max_seats = int(os.getenv("MAX_SEATS_PER_TRANSACTION", "5"))
