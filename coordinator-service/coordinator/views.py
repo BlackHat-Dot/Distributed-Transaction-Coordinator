@@ -2339,6 +2339,7 @@ def _do_charge(
                 seat_ids=seat_ids,
             )
 
+        # Returns 503 Service Unavailable when payment check returns non-200 status.
         return Response(
             {
                 "transaction_id": str(transaction_id),
@@ -2348,6 +2349,7 @@ def _do_charge(
             status=503,
         )
 
+    # Checks whether payment service returned a 5xx server-side error.
     if payment_response.status_code >= 500:
         uncertain_status = Transaction.Status.PAYMENT_TIMEOUT
         transitioned = _set_status_with_event(
