@@ -2671,7 +2671,9 @@ def _compensate(
                     was_charged = True
                 # Marks void operation as successful.
                 void_ok = True
+        # Catches network and transport errors during payment void attempt.
         except RequestException:
+            # Sets void_ok to False when network error interrupts void attempt.
             void_ok = False
 
         if not void_ok and not was_charged:
