@@ -1429,7 +1429,9 @@ def _create_txn(request):
                 # Returns serialized transaction representation with HTTP 200 OK.
                 return Response(_txn_json(txn), status=200)
 
+            # Enforces that transaction must be in HOLDING state to accept payment.
             if txn.status != Transaction.Status.HOLDING:
+                # Rejects payment attempts on non-holding transactions with HTTP 409 Conflict.
                 return Response(
                     {
                         "error": f"Transaction cannot be paid in status '{txn.status}'.",
