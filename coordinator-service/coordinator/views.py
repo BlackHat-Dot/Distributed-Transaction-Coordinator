@@ -2281,9 +2281,11 @@ def _do_charge(
         )
     # Catches network drops, connect timeouts, and transport errors during payment charge.
     except RequestException as exc:
+        # Determines uncertain status (TIMEOUT vs CONNECTION_ERROR) based on network exception.
         uncertain_status = _err_status(
             exc, Transaction.Status.PAYMENT_TIMEOUT, Transaction.Status.PAYMENT_CONNECTION_ERROR
         )
+        # Transitions transaction to uncertain payment status in saga log pending verification.
         transitioned = _set_status_with_event(
             transaction_id,
             uncertain_status,
