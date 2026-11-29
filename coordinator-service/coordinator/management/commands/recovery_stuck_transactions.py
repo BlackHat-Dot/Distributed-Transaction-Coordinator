@@ -2,7 +2,9 @@
 import logging
 # Operating system interfaces for reading environment variables and configuration.
 import os
+# HTTP client library for synchronous communication with downstream services.
 import requests
+# Time delta utility representing duration offsets for recovery threshold calculations.
 from datetime import timedelta
 from django.utils import timezone
 from django.conf import settings
