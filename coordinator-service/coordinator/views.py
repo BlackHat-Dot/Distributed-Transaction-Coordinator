@@ -696,10 +696,12 @@ def retry_compensation(request, transaction_id):
             status=500,
         )
 
+    # Formats base response dictionary containing transaction ID and final status.
     response_data = {
         "transaction_id": str(transaction_id),
         "status": outcome["status"],
     }
+    # Attaches inventory compensation service response if available.
     if outcome.get("compensation_response"):
         response_data["compensation_response"] = outcome["compensation_response"]
     if outcome.get("refund_response"):
