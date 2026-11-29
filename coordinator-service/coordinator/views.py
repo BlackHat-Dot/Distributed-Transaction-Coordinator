@@ -860,7 +860,9 @@ def trigger_recovery_sweep(request):
     })
 
 # verified
+# Restricts recovery health endpoint strictly to HTTP GET method.
 @api_view(["GET"])
+# Applies rate limiting to recovery status queries to protect Redis and DB.
 @throttle_classes([RecoveryStatusRateThrottle])
 def recovery_status(request):
     """Staff endpoint returning recovery sweeper timing and health metrics."""
