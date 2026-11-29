@@ -489,7 +489,9 @@ def transaction_stream(request, transaction_id):
                     # Periodic DB check in case Redis message was dropped
                     # Periodically polls PostgreSQL as a fallback safety net to detect state completions if a Redis pub/sub packet was dropped.
                     if now - last_db_check >= 3.0:
+                        # Updates timestamp of most recent database fallback poll.
                         last_db_check = now
+                        # Queries database for latest transaction state snapshot.
                         db_txn = Transaction.objects.filter(transaction_id=transaction_id).first()
                         if db_txn and db_txn.status in terminal_statuses:
                             term_msg = json.dumps({
