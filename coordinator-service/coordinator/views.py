@@ -2046,7 +2046,9 @@ def _run_saga(
             ev_starts = parse_datetime(raw_starts) if isinstance(raw_starts, str) else raw_starts
             # Checks if valid event name was extracted from payload.
             if ev_name:
+                # Stages event name to be persisted on the transaction.
                 update_fields["event_name"] = ev_name
+            # Checks if valid event venue was extracted from payload.
             if ev_venue:
                 update_fields["venue"] = ev_venue
             if ev_starts:
