@@ -782,7 +782,9 @@ def trigger_recovery_sweep(request):
                         {"error": "threshold_seconds must be a non-negative integer.", "code": "INVALID_THRESHOLD_SECONDS"},
                         status=400,
                     )
+            # Catches type casting errors during integer conversion.
             except (ValueError, TypeError):
+                # Rejects invalid non-integer inputs with HTTP 400.
                 return Response(
                     {"error": "threshold_seconds must be a valid integer.", "code": "INVALID_THRESHOLD_SECONDS"},
                     status=400,
