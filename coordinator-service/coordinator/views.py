@@ -797,7 +797,9 @@ def trigger_recovery_sweep(request):
     from coordinator.tasks import get_redis_client, LOCK_KEY, RELEASE_LOCK_SCRIPT
     # Initializes Redis client handle variable.
     redis_client = None
+    # Initializes distributed lock token variable.
     lock_token = None
+    # Tracks whether recovery sweep mutex lock was successfully acquired.
     lock_acquired = False
     try:
         redis_client = get_redis_client()
