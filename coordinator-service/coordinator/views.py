@@ -3000,7 +3000,9 @@ def _err_status(exc, timeout_status, conn_status):
 # Safely decodes JSON payload from HTTP response object.
 def _parse_json_response(response):
     """Safely decode JSON payload from HTTP response."""
+    # Attempts to parse JSON body from response.
     try:
+        # Returns parsed JSON body.
         return response.json()
     except (ValueError, AttributeError):
         return None
