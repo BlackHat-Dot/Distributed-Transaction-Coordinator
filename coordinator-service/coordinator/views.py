@@ -1647,9 +1647,11 @@ def _create_txn(request):
     )
     # Verifies whether transaction record persistence succeeded without idempotency collision.
     if not created:
+        # Returns duplicate conflict or database error response to caller.
         return dup_response
 
     # Simulated coordinator crash test trigger
+    # Intercepts request to simulate crash fault injection during chaos engineering tests.
     if _faults_on() and request.data and request.data.get("coordinator"):
         return Response(
             {
