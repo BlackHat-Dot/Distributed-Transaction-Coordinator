@@ -2231,6 +2231,7 @@ def _charge(
     _set_checkout_presence(transaction_id)
     # Wraps charge execution to ensure checkout presence key is reliably cleared on failure.
     try:
+        # Calls internal payment execution routine with provided booking parameters.
         return _do_charge(
             transaction_id,
             amount,
@@ -2238,6 +2239,7 @@ def _charge(
             user_id=user_id,
             user_email=user_email,
         )
+    # Catches any unexpected failure during payment execution to ensure cleanup.
     except Exception:
         # Ensures checkout presence key is reliably cleared from Redis upon saga completion or unexpected exception handling.
         _clear_checkout_presence(transaction_id)
