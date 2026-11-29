@@ -968,7 +968,9 @@ def _get_prices(seat_ids=None, transaction_id=None):
         if resp.status_code == 200:
             # Parses JSON response body containing seat metadata and pricing.
             seats_list = resp.json()
+    # Catches HTTP network timeouts or connectivity failures reaching Inventory service.
     except Exception as exc:
+        # Returns HTTP 503 Service Unavailable when Inventory pricing endpoint cannot be reached.
         return None, None, None, Response(
             {
                 "error": "Could not connect to Inventory Service to verify seat pricing.",
