@@ -2050,7 +2050,9 @@ def _run_saga(
                 update_fields["event_name"] = ev_name
             # Checks if valid event venue was extracted from payload.
             if ev_venue:
+                # Stages event venue to be persisted on the transaction.
                 update_fields["venue"] = ev_venue
+            # Checks if valid start timestamp was parsed from payload.
             if ev_starts:
                 update_fields["starts_at"] = ev_starts
 
