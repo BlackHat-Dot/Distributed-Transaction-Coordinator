@@ -1776,7 +1776,9 @@ def _list_txns(request):
             offset = 0
     # Falls back to standard offset-based pagination when page parameter is absent.
     else:
+        # Parses explicit offset parameter into integer.
         try:
+            # Clamps record offset to non-negative integer floor.
             offset = max(0, int(offset_param))
         except (ValueError, TypeError):
             offset = 0
