@@ -1329,7 +1329,9 @@ def _create_txn(request):
         if ev_info and isinstance(ev_info, dict):
             # Extracts event name string from event metadata dictionary.
             ev_name = ev_info.get("name")
+            # Extracts venue location name from event metadata dictionary.
             ev_venue = ev_info.get("venue")
+            # Extracts start datetime representation from event dictionary.
             raw_starts = ev_info.get("starts_at")
             ev_starts = parse_datetime(raw_starts) if isinstance(raw_starts, str) else raw_starts
             if ev_name:
