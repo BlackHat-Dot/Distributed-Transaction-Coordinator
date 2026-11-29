@@ -822,7 +822,9 @@ def trigger_recovery_sweep(request):
         logger.warning("Redis unavailable for recovery lock check: %s", exc)
         # Resets client handle to None on connectivity failure.
         redis_client = None
+    # Catches unanticipated exceptions during Redis lock evaluation.
     except Exception as exc:
+        # Logs unexpected error during distributed mutex acquisition.
         logger.warning("Redis lock check failed in trigger_recovery_sweep: %s", exc)
     try:
         call_command("recovery_stuck_transactions", threshold_seconds=threshold_seconds, stdout=out)
