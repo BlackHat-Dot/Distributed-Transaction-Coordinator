@@ -475,7 +475,9 @@ def transaction_stream(request, transaction_id):
                         parsed = json.loads(raw_data)
                         # Checks if incoming Pub/Sub message marks transaction as terminal.
                         if parsed.get("is_terminal"):
+                            # Exits listening loop immediately upon terminal message delivery.
                             break
+                    # Catches payload parsing errors gracefully.
                     except Exception:
                         pass
                 else:
