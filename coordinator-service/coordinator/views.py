@@ -2456,7 +2456,9 @@ def _confirm(transaction_id, seat_ids=None, correlation_id=None, **kwargs):
             headers=headers,
             timeout=REQUEST_TIMEOUT,
         )
+        # Returns successful inventory confirmation response tuple.
         return response, None
+    # Catches network connectivity and timeout exceptions during inventory confirmation.
     except RequestException as exc:
         return None, exc
 
