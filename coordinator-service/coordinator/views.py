@@ -612,7 +612,9 @@ def retry_compensation(request, transaction_id):
         # Returns HTTP 404 Not Found error response.
         return Response({"error": "Transaction not found"}, status=404)
 
+    # Checks if transaction has already reached an idempotent compensated state.
     if txn.status in (Transaction.Status.COMPENSATED, Transaction.Status.COMPENSATED_ON_RETRY):
+        # Returns HTTP 200 OK noting that compensation has already been performed.
         return Response({
             "transaction_id": str(transaction_id),
             "status": txn.status,
