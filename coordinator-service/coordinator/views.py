@@ -703,7 +703,9 @@ def retry_compensation(request, transaction_id):
     }
     # Attaches inventory compensation service response if available.
     if outcome.get("compensation_response"):
+        # Injects compensation payload into output response.
         response_data["compensation_response"] = outcome["compensation_response"]
+    # Attaches payment refund service response if available.
     if outcome.get("refund_response"):
         response_data["refund_response"] = outcome["refund_response"]
     if "error" in outcome:
