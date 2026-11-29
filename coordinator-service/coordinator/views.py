@@ -2362,7 +2362,9 @@ def _do_charge(
             http_status_code=payment_response.status_code,
             http_payload=_parse_json_response(payment_response),
         )
+        # Verifies that atomic failure state transition completed without concurrent conflict.
         if not transitioned:
+            # Rejects concurrent modification with HTTP 409 Conflict.
             return Response(
                 {
                     "error": "Transaction was concurrently modified or resolved",
