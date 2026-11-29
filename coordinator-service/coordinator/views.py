@@ -2104,11 +2104,13 @@ def _reserve(transaction_id, seat_ids, user_id=None, user_email=None):
     """Call downstream Inventory service to reserve seats."""
     # Generates or extracts correlation ID for end-to-end distributed tracing.
     cid = _corr_id(transaction_id)
+    # Constructs HTTP headers carrying correlation tracing ID and internal service authentication key.
     headers = {
         "X-Correlation-ID": cid,
         "X-Internal-Service-Key": INTERNAL_SERVICE_KEY,
     }
 
+    # Wraps inventory reserve HTTP invocation in exception handler for network timeouts and transport errors.
     try:
         # Calls Inventory service endpoint to place an exclusive temporary hold on requested seats with correlation ID tracking.
         response = _http(
