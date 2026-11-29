@@ -471,7 +471,9 @@ def transaction_stream(request, transaction_id):
                     yield f"data: {raw_data}\n\n"
                     # Wraps JSON decoding in try-except block to prevent stream crashing on malformed payloads.
                     try:
+                        # Deserializes message payload into dictionary to inspect terminal status.
                         parsed = json.loads(raw_data)
+                        # Checks if incoming Pub/Sub message marks transaction as terminal.
                         if parsed.get("is_terminal"):
                             break
                     except Exception:
