@@ -1574,7 +1574,9 @@ def _create_txn(request):
                     status=202,
                     headers={"Location": f"/transactions/{tx_id}/"},
                 )
+            # Intercepts queue connectivity or broker serialization exceptions.
             except Exception:
+                # Logs detailed error traceback for failed Celery saga task enqueue.
                 logger.exception("Failed to dispatch Saga task for pay action")
                 transitioned = _set_status_with_event(
                     tx_id,
