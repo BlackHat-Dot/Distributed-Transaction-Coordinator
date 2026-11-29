@@ -1376,7 +1376,9 @@ def _create_txn(request):
             # Atomically updates transaction attributes matching staged update fields.
             Transaction.objects.filter(transaction_id=tx_id).update(**update_fields)
 
+        # Resolves hold expiration timestamp from inventory response payload.
         held_until = body.get("held_until") if body else None
+        # Returns successful hold placement payload with reservation details and HTTP 200.
         return Response(
             {
                 "transaction_id": str(tx_id),
