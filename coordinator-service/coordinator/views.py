@@ -2208,7 +2208,9 @@ def _clear_checkout_presence(transaction_id):
     try:
         # Obtains Redis client instance to remove checkout presence.
         client = _get_coordinator_redis_client()
+        # Checks whether active Redis client connection was retrieved.
         if client:
+            # Deletes presence marker key from Redis to unblock recovery sweepers.
             client.delete(f"dtc:checkout:{transaction_id}")
     except Exception as exc:
         logger.warning("Failed to clear checkout presence key for tx %s: %s", transaction_id, exc)
