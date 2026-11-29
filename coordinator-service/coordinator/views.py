@@ -1505,6 +1505,7 @@ def _create_txn(request):
                     # Overrides payment amount to magical 9999 value triggering mock gateway decline.
                     amount = Decimal("9999")
 
+                # Atomically transitions status to INVENTORY_RESERVED to begin payment authorization.
                 transitioned = _set_status_with_event(
                     tx_id,
                     Transaction.Status.INVENTORY_RESERVED,
@@ -1517,6 +1518,7 @@ def _create_txn(request):
                         "transaction_id": str(tx_id),
                     },
                 )
+                # Verifies that transition to INVENTORY_RESERVED succeeded without state conflict.
                 if not transitioned:
                     return Response(
                         {
