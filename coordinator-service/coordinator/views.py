@@ -707,7 +707,9 @@ def retry_compensation(request, transaction_id):
         response_data["compensation_response"] = outcome["compensation_response"]
     # Attaches payment refund service response if available.
     if outcome.get("refund_response"):
+        # Injects refund payload into output response.
         response_data["refund_response"] = outcome["refund_response"]
+    # Attaches error details if present in sweep outcome.
     if "error" in outcome:
         response_data["error"] = outcome["error"]
 
