@@ -1168,7 +1168,9 @@ def _create_txn(request):
     """Handle POST request to create hold, pay hold, or run full one-shot saga."""
     # Validates request body schema, actions, and seat parameters.
     seat_ids, action, pay_tid, invalid = _check_body(request)
+    # Checks whether request payload validation failed.
     if invalid:
+        # Returns early validation error response to client.
         return invalid
 
     ident = _get_caller(request)
