@@ -2894,8 +2894,10 @@ def _compensate(
 
 
 # verified
+# Atomically creates a new Transaction record in STARTED status.
 def _create_transaction(transaction_id, seat_ids=None, seat_numbers=None, amount=500, quantity=1, user_id=None, user_email=None):
     """Atomically create a new Transaction row with status=STARTED."""
+    # Wraps transaction creation in database atomic transaction block.
     try:
         with transaction.atomic():
             Transaction.objects.create(
