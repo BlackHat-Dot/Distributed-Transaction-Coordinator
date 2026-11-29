@@ -2487,12 +2487,14 @@ def _finish_payment(transaction_id, payment_data, payment_status_code=200, seat_
                 transaction_id,
             )
 
+    # Checks if payment charge succeeded and was authorized by payment gateway.
     if payment_data.get("status") == "CHARGED":
         # Calls Inventory service confirm endpoint to permanently finalize reserved seats following successful payment charge.
         confirm_resp, confirm_err = _confirm(transaction_id, seat_ids=seat_ids)
 
         # Retry confirm once on transport failure or 5xx before giving up
         if (confirm_resp is None and confirm_err) or (confirm_resp is not None and confirm_resp.status_code in (502, 503, 504)):
+            # Logs warning for transient inventory confirmation failure before retrying.
             logger.warning(
                 "Inventory confirm timed out or returned gateway error for tx %s (%s); retrying confirm...",
                 transaction_id,
