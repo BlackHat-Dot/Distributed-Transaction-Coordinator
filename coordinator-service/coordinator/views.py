@@ -1808,7 +1808,9 @@ def _list_txns(request):
         if clean_status in Transaction.Status.values:
             # Filters database query results by validated transaction status enum.
             queryset = queryset.filter(status=clean_status)
+        # Rejects unrecognized transaction status filter values.
         else:
+            # Emits HTTP 400 Bad Request listing allowed transaction status enum values.
             return Response(
                 {
                     "error": f"Invalid status filter '{status_filter}'. Supported values are: {', '.join(sorted(Transaction.Status.values))}",
