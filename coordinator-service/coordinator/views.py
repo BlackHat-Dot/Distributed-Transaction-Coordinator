@@ -1520,6 +1520,7 @@ def _create_txn(request):
                 )
                 # Verifies that transition to INVENTORY_RESERVED succeeded without state conflict.
                 if not transitioned:
+                    # Rejects concurrent conflict when advancing transaction to reserved state with HTTP 409.
                     return Response(
                         {
                             "error": "Transaction is already being processed or is not in an eligible state for payment.",
@@ -1530,6 +1531,7 @@ def _create_txn(request):
                     )
 
         # Outside the lock: the release makes a network call
+        # Checks whether hold expiration was detected during atomic lock evaluation.
         if expired_tid is not None:
             _release_inventory(expired_tid, reason="for expired hold")
             return Response(
