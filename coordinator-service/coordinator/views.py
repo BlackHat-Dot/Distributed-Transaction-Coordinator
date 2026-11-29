@@ -980,7 +980,9 @@ def _get_prices(seat_ids=None, transaction_id=None):
             status=503,
         )
 
+    # Validates that Inventory service returned a valid non-empty list of seats.
     if seats_list and isinstance(seats_list, list):
+        # Ensures all requested seats were successfully located in inventory catalog.
         if len(seats_list) == len(seat_ids):
             # Aggregates exact Decimal prices returned by Inventory to avoid floating-point rounding discrepancies during payment.
             total_amount = sum(Decimal(str(seat.get("price"))) for seat in seats_list)
