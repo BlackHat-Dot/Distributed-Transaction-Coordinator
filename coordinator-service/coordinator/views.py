@@ -1550,6 +1550,7 @@ def _create_txn(request):
         if not is_sync:
             # Protects Celery task queue dispatch against broker connection failures.
             try:
+                # Imports asynchronous Celery saga execution task.
                 from .tasks import execute_saga_task
                 # Dispatches payment execution to Celery background workers for asynchronous HTTP processing, returning 202 ACCEPTED with poll URLs.
                 execute_saga_task.delay(
@@ -1561,6 +1562,7 @@ def _create_txn(request):
                     skip_reserve=True,
                     simulate_decline=simulate_decline,
                 )
+                # Returns HTTP 202 Accepted with polling location headers for background saga tracking.
                 return Response(
                     {
                         "transaction_id": str(tx_id),
