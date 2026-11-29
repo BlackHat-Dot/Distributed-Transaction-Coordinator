@@ -2863,7 +2863,9 @@ def _compensate(
         "payment_response": payment_data,
         "compensation_response": release_data,
     })
+    # Checks whether refund payload is available to include in response.
     if refund_data:
+        # Attaches refund response details to failure response dictionary.
         data["refund_response"] = refund_data
 
     if release_transport_error or refund_transport_error:
