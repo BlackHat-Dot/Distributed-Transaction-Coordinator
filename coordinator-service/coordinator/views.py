@@ -541,7 +541,9 @@ def transaction_stream(request, transaction_id):
                 try:
                     # Closes Redis connection socket and releases pool resources.
                     redis_client.close()
+                # Catches Redis connection cleanup failures silently.
                 except Exception:
+                    # Suppresses connection closure errors during teardown.
                     pass
             try:
                 from django.db import close_old_connections
