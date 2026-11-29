@@ -1750,8 +1750,10 @@ def _list_txns(request):
     offset_param = request.GET.get("offset", 0)
     # Reads optional page number parameter from query string.
     page_param = request.GET.get("page")
+    # Reads optional transaction status filter from query parameters.
     status_filter = request.GET.get("status")
 
+    # Guards integer conversion of pagination limit parameter.
     try:
         limit = max(1, min(int(limit_param), 100))
     except (ValueError, TypeError):
