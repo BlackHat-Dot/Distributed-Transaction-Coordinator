@@ -508,7 +508,9 @@ def transaction_stream(request, transaction_id):
                             break
 
 
+        # Catches unexpected socket or stream serialization exceptions.
         except Exception as exc:
+            # Logs warning detailing transaction ID and stream exception message.
             logger.warning("SSE stream error for tx %s: %s", transaction_id, exc)
             err_msg = json.dumps({
                 "transaction_id": str(transaction_id),
