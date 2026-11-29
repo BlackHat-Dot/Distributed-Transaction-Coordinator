@@ -1304,7 +1304,9 @@ def _create_txn(request):
 
         # Extracts optional event metadata nested within inventory reservation response body.
         ev_info = body.get("event") if body else None
+        # Initializes dictionary to capture metadata fields requiring database update.
         update_fields = {}
+        # Checks if upstream inventory response contains authoritative total amount.
         if body and "total_amount" in body:
             new_amount = None
             try:
