@@ -1819,9 +1819,11 @@ def _list_txns(request):
                 status=400,
             )
 
+    # Computes total count of transactions matching filter criteria across all pages.
     total_count = queryset.count()
     # Applies SQL LIMIT and OFFSET slices to paginate transaction results efficiently without loading whole tables into memory.
     txs = queryset[offset:offset + limit]
+    # Serializes transaction model instances into client-facing JSON dictionaries.
     data = [_txn_json(t) for t in txs]
 
     return Response({
