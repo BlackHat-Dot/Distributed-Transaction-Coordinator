@@ -882,7 +882,9 @@ def recovery_status(request):
         val = client.get("dtc:recovery:last_run_timestamp")
         # Verifies whether valid timestamp entry exists in Redis.
         if val:
+            # Decodes byte string and converts value to float timestamp.
             last_run_ts = float(val.decode("utf-8") if isinstance(val, bytes) else val)
+        # Sets Redis availability flag upon successful query.
         redis_available = True
     except Exception:
         pass
