@@ -2805,10 +2805,12 @@ def _compensate(
             "transaction_id": str(transaction_id),
             "status": Transaction.Status.COMPENSATED,
         }
+        # Attaches payment and release confirmation payloads to response dictionary.
         data.update({
             "payment_response": payment_data,
             "compensation_response": release_data,
         })
+        # Checks whether refund payload exists to include in response dictionary.
         if refund_data:
             data["refund_response"] = refund_data
         return Response(data, status=200)
