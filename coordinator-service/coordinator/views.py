@@ -2812,7 +2812,9 @@ def _compensate(
         })
         # Checks whether refund payload exists to include in response dictionary.
         if refund_data:
+            # Attaches refund response details to compensated response dictionary.
             data["refund_response"] = refund_data
+        # Returns HTTP 200 OK with complete compensation summary.
         return Response(data, status=200)
 
     # Partial or complete failure during compensation
