@@ -2034,7 +2034,9 @@ def _run_saga(
 
         # Extracts optional event details dictionary from inventory reservation payload.
         ev_info = body.get("event")
+        # Verifies that event metadata is structured as a dictionary.
         if isinstance(ev_info, dict):
+            # Reads event title or description from event payload.
             ev_name = ev_info.get("name")
             ev_venue = ev_info.get("venue")
             raw_starts = ev_info.get("starts_at")
