@@ -2406,6 +2406,7 @@ def _do_charge(
                 payment_status_code=payment_check.status_code,
                 seat_ids=seat_ids,
             )
+        # Returns 503 Service Unavailable when 5xx payment check is non-200.
         return Response(
             {
                 "transaction_id": str(transaction_id),
@@ -2415,6 +2416,7 @@ def _do_charge(
             status=503,
         )
 
+    # Deserializes normal payment service JSON response payload.
     resp_data = _parse_json_response(payment_response)
     return _finish_payment(
         transaction_id,
