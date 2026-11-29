@@ -1546,7 +1546,9 @@ def _create_txn(request):
                 status=409,
             )
 
+        # Evaluates whether asynchronous background processing was requested or defaulted.
         if not is_sync:
+            # Protects Celery task queue dispatch against broker connection failures.
             try:
                 from .tasks import execute_saga_task
                 # Dispatches payment execution to Celery background workers for asynchronous HTTP processing, returning 202 ACCEPTED with poll URLs.
