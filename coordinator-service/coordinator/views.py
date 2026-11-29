@@ -2625,7 +2625,9 @@ def _compensate(
         http_status_code=payment_status_code,
         http_payload=payment_data,
     )
+    # Checks whether atomic claim to COMPENSATING succeeded without concurrent conflict.
     if not claimed:
+        # Queries current transaction record to retrieve latest state upon conflict.
         current = Transaction.objects.filter(transaction_id=transaction_id).first()
         curr_status = current.status if current else "UNKNOWN"
         return Response(
