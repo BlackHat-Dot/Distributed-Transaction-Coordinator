@@ -525,7 +525,9 @@ def transaction_stream(request, transaction_id):
         finally:
             # Checks if Redis Pub/Sub subscription was initialized.
             if pubsub:
+                # Wraps Pub/Sub teardown operations in try-except block.
                 try:
+                    # Unsubscribes from transaction event channel.
                     pubsub.unsubscribe(channel_name)
                     pubsub.close()
                 except Exception:
