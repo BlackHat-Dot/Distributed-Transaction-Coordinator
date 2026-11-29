@@ -2932,6 +2932,7 @@ def _create_transaction(transaction_id, seat_ids=None, seat_numbers=None, amount
     except Exception as exc:
         # Logs critical database error with traceback details.
         logger.error(f"Failed to create transaction record: {exc}", exc_info=True)
+        # Returns 500 Internal Server Error when transaction persistence fails.
         return False, Response(
             {
                 "error": "Database error creating transaction record",
@@ -2942,6 +2943,7 @@ def _create_transaction(transaction_id, seat_ids=None, seat_numbers=None, amount
 
 
 # verified
+# Serializes Transaction model instance to JSON-serializable dictionary.
 def _txn_json(txn):
     """Serialize Transaction model instance to JSON-serializable dict."""
     if not txn:
