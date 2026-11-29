@@ -874,7 +874,9 @@ def recovery_status(request):
     last_run_ts = None
     # Tracks availability status of Redis backing infrastructure.
     redis_available = False
+    # Protects Redis client connection and metric lookup with try-except.
     try:
+        # Connects to Redis instance to query last run timestamp.
         client = get_redis_client()
         val = client.get("dtc:recovery:last_run_timestamp")
         if val:
