@@ -3004,5 +3004,7 @@ def _parse_json_response(response):
     try:
         # Returns parsed JSON body.
         return response.json()
+    # Catches parsing or attribute errors if response is not valid JSON.
     except (ValueError, AttributeError):
+        # Returns None fallback when JSON decoding fails.
         return None
