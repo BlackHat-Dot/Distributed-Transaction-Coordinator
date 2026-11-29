@@ -1953,7 +1953,9 @@ def _run_saga(
         # Returns early with reservation network or communication failure.
         return reserve_error
 
+    # Evaluates downstream inventory response code for reservation rejections.
     if response.status_code != 200:
+        # Deserializes error payload from downstream inventory response.
         body = _parse_json_response(response)
         transitioned = _set_status_with_event(
             transaction_id,
