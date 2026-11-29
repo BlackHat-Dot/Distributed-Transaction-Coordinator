@@ -723,7 +723,9 @@ def retry_compensation(request, transaction_id):
 # Administrative endpoint to execute on-demand crash-recovery sweep across stuck transactions.
 def trigger_recovery_sweep(request):
     """Staff endpoint to execute an immediate on-demand crash-recovery sweep."""
+    # Imports string stream buffer for capturing command output.
     import io
+    # Imports management command runner utility.
     from django.core.management import call_command
 
     staff_key = request.headers.get("X-Staff-Key")
