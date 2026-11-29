@@ -1271,6 +1271,7 @@ def _create_txn(request):
                 http_status_code=response.status_code,
                 http_payload=body,
             )
+            # Returns reservation error payload with mapped upstream or bad request HTTP status code.
             return Response(
                 body or {
                     "error": "Inventory reserve failed",
@@ -1279,7 +1280,8 @@ def _create_txn(request):
                 status=response.status_code if response.status_code in (400, 404, 409, 429) else 400,
             )
 
-        if not isinstance(body, dict) or not body.get("held_until"):
+        # Validates that inventory reservation response contains dictionary structure with held_until expiry.
+        if not isinstance(body, dict) or not body.get("held_until"): 
             _release_inventory(tx_id, reason="missing held_until")
             _set_status_with_event(
                 tx_id,
