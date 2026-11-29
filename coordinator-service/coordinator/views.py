@@ -2728,7 +2728,9 @@ def _compensate(
             ):
                 # Treats idempotent release conditions as successfully released.
                 release_ok = True
+    # Catches network and transport errors during inventory release attempt.
     except RequestException as exc:
+        # Stores transport exception for downstream error attribution.
         release_transport_error = exc
 
     # 2. Refund payment if charged
