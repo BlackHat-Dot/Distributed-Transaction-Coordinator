@@ -467,7 +467,9 @@ def transaction_stream(request, transaction_id):
                 if msg and msg.get("type") == "message":
                     # Extracts serialized string message data from Pub/Sub frame.
                     raw_data = msg.get("data")
+                    # Pushes event message to connected client stream.
                     yield f"data: {raw_data}\n\n"
+                    # Wraps JSON decoding in try-except block to prevent stream crashing on malformed payloads.
                     try:
                         parsed = json.loads(raw_data)
                         if parsed.get("is_terminal"):
