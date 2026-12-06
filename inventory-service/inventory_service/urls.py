@@ -35,7 +35,9 @@ urlpatterns = [
     path('ready/', ready_check),
 ]
 
-# Keeps Django's admin interface out of deployments where DEBUG is disabled.
+# Keeps Django's admin interface and static asset serving out of deployments where DEBUG is disabled.
 if settings.DEBUG:
     from django.contrib import admin
+    from django.contrib.staticfiles.urls import staticfiles_urlpatterns
     urlpatterns.insert(0, path('admin/', admin.site.urls))
+    urlpatterns += staticfiles_urlpatterns()

@@ -1,7 +1,7 @@
 # Imports Django's built-in administration module so you can register database models to a ready-to-use web management dashboard.
 from django.contrib import admin
 
-# Imports your core domain models—Transaction (the main state record) and SagaEvent (the step-by-step audit log)
+# Imports your core domain models — Transaction (the main state record) and SagaEvent (the step-by-step audit log)
 from .models import Transaction, SagaEvent
 
 # Defines a compact, row-by-row table layout in the Django admin panel to embed child SagaEvent records directly inside their parent Transaction detail page.
