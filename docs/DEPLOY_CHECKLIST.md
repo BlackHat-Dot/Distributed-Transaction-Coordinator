@@ -57,7 +57,7 @@ This document details the production deployment requirements, environment variab
 | `INVENTORY_SERVICE_URL` | **Yes** | `http://127.0.0.1:8000` | Base URL of the inventory service. |
 | `PAYMENT_SERVICE_URL` | **Yes** | `http://127.0.0.1:8001` | Base URL of the payment service. |
 | `CELERY_BROKER_URL` / `REDIS_URL` | **Yes** | `redis://127.0.0.1:6379/0` | Redis instance for Celery task queuing, SSE event pub/sub, and recovery locks. |
-| `REDIS_SOCKET_TIMEOUT` | Optional | `1.0` (prod) / `0.02` (test) | Socket connect & read timeout for Redis operations. |
+| `REDIS_SOCKET_TIMEOUT` | Optional | `5.0` (prod) / `0.02` (test) | Socket connect & read timeout for Redis operations. |
 | `REQUEST_CONNECT_TIMEOUT` | Optional | `2.0` | Timeout in seconds for establishing outbound HTTP connections. |
 | `REQUEST_READ_TIMEOUT` | Optional | `5.0` | Timeout in seconds for waiting on outbound HTTP responses. |
 
@@ -128,7 +128,7 @@ Redis is used across DTC for multiple subsystems:
 - **Checkout Presence Fail-Open**: If Redis is offline or experiences network partitions during `_set_checkout_presence` or `_clear_checkout_presence`, the operation logs a warning and fails open without interrupting the saga.
 - **SSE Stream Fail-Open**: If Redis pub/sub is unreachable, status transitions complete normally in PostgreSQL and `_publish_transaction_update` logs a warning.
 - **Recovery Lock Fail-Open**: If Redis is down during `trigger_recovery_sweep`, the lock check logs a warning and proceeds with database-level CAS claims (`expected_status` conditional updates).
-- **Socket Timeouts**: All Redis client instances configure explicit socket connect and read timeouts (`REDIS_SOCKET_TIMEOUT = 1.0` in prod, `0.02` in tests) to prevent thread pool starvation if Redis fails.
+- **Socket Timeouts**: All Redis client instances configure explicit socket connect and read timeouts (`REDIS_SOCKET_TIMEOUT = 5.0` in prod, `0.02` in tests) to prevent thread pool starvation if Redis fails.
 
 ---
 

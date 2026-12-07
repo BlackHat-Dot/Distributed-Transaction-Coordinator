@@ -65,9 +65,11 @@ def get_redis_client():
         return None
 
     redis_url = getattr(settings, "REDIS_URL", None) or getattr(settings, "CELERY_BROKER_URL", "redis://localhost:6379/0")
+    testing_mode = bool(getattr(settings, "IS_TESTING", False))
+    timeout = getattr(settings, "REDIS_SOCKET_TIMEOUT", 0.02 if testing_mode else 5.0)
     try:
         client = redis.Redis.from_url(
-            redis_url, socket_connect_timeout=0.2, socket_timeout=0.2, decode_responses=True
+            redis_url, socket_connect_timeout=timeout, socket_timeout=timeout, decode_responses=True
         )
         client.ping()
         _redis_client_instance = client
