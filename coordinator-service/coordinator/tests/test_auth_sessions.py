@@ -388,6 +388,22 @@ class CoordinatorThrottlingTests(SimpleTestCase):
             self.assertTrue(allowed)
             mock_cache_subsequent.touch.assert_not_called()
 
+    def test_missing_broker_url_stops_request_with_503(self):
+        """Missing CELERY_BROKER_URL raises ServiceUnavailable (503) instead of falling back to localhost."""
+        import coordinator.auth_views as auth_views
+        from django.test import override_settings
+
+        client = APIClient()
+        with override_settings(CELERY_BROKER_URL=None), \
+             patch.object(auth_views, "_redis_client_instance", None), \
+             patch.object(auth_views, "_redis_last_check", 0.0):
+            resp = client.post("/auth/send-otp/", {"email": "shopper@gmail.com"}, format="json")
+            self.assertEqual(resp.status_code, 503)
+            self.assertEqual(
+                resp.data.get("detail"),
+                "Currently your request cannot be processed, developers are notified and they resolve this issue.",
+            )
+
 
 
 

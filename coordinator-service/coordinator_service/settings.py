@@ -281,15 +281,12 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 os.makedirs(STATIC_ROOT, exist_ok=True)
 
 
-REDIS_URL = os.getenv(
-    "REDIS_URL",
-    os.getenv(
-        "REDIS_PRIVATE_URL",
-        os.getenv(
-            "REDIS_PUBLIC_URL",
-            os.getenv("CELERY_BROKER_URL", "redis://127.0.0.1:6379/0")
-        )
-    )
+REDIS_URL = (
+    os.getenv("REDIS_URL")
+    or os.getenv("REDIS_PRIVATE_URL")
+    or os.getenv("REDIS_PUBLIC_URL")
+    or os.getenv("CELERY_BROKER_URL")
+    or ("redis://127.0.0.1:6379/0" if (DEBUG or IS_TESTING) else None)
 )
 CELERY_BROKER_URL = REDIS_URL
 
