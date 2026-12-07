@@ -75,7 +75,12 @@ def _get_redis_client():
             return None
 
         _redis_last_check = now
-        broker_url = getattr(settings, "CELERY_BROKER_URL", "redis://127.0.0.1:6379/0")
+        broker_url = getattr(settings, "CELERY_BROKER_URL", None)
+        if not broker_url:
+            logger.critical("CELERY_BROKER_URL is not configured; cannot initialize Redis client.")
+            raise ServiceUnavailable(
+                detail="Currently your request cannot be processed, developers are notified and they resolve this issue."
+            )
         testing_mode = bool(getattr(settings, "IS_TESTING", False))
         timeout = getattr(settings, "REDIS_SOCKET_TIMEOUT", 0.02 if testing_mode else 0.5)
 
