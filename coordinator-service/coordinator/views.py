@@ -273,7 +273,7 @@ def transaction_stream(request, transaction_id):
             redis_client = redis.Redis.from_url(
                 broker_url,
                 decode_responses=True,
-                socket_connect_timeout=2.0,
+                socket_connect_timeout=getattr(settings, "REDIS_SOCKET_TIMEOUT", 5.0),
             )
             pubsub = redis_client.pubsub()
             pubsub.subscribe(channel_name)

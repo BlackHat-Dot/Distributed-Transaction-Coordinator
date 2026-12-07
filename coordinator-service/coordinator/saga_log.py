@@ -40,7 +40,7 @@ def _get_pub_client():
         _pub_last_check = now
         broker_url = getattr(settings, "CELERY_BROKER_URL", "redis://127.0.0.1:6379/0")
         testing_mode = bool(getattr(settings, "IS_TESTING", False))
-        timeout = getattr(settings, "REDIS_SOCKET_TIMEOUT", 0.05 if testing_mode else 1.0)
+        timeout = getattr(settings, "REDIS_SOCKET_TIMEOUT", 0.05 if testing_mode else 5.0)
 
         client = None
         try:
