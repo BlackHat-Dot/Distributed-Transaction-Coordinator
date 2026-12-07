@@ -41,7 +41,7 @@ This document catalogs all environment variables read across all services (`coor
 | `MAX_USER_HOLDS` | `inventory-service/inventory/views.py:264` | `4` | Concurrency limit on active holds per user | No |
 | `CELERY_BROKER_URL` | `coordinator-service/coordinator_service/settings.py:265` | `"redis://127.0.0.1:6379/0"` | Redis broker URL for Celery | Yes |
 | `REDIS_URL` | `inventory-service/inventory/services.py:57` | Fallback to `CELERY_BROKER_URL` | Redis URL for inventory lock/presence | No |
-| `REDIS_SOCKET_TIMEOUT` | `coordinator-service/coordinator_service/settings.py:280` | `0.02` test / `1.0` prod | Redis connection/socket timeout | Yes |
+| `REDIS_SOCKET_TIMEOUT` | `coordinator-service/coordinator_service/settings.py:302` | `0.02` test / `5.0` prod | Redis connection/socket timeout | Yes |
 | `DATABASE_URL` / `POSTGRES_URL` | `coordinator-service/coordinator_service/settings.py:209` | None | PostgreSQL database connection URL | Yes |
 | `DB_NAME` / `PGDATABASE` | `coordinator-service/coordinator_service/settings.py:242` | `"dtc_coordinator"` | Database name | Yes |
 | `DB_USER` / `PGUSER` | `coordinator-service/coordinator_service/settings.py:245` | `"postgres"` | Database user | Yes |

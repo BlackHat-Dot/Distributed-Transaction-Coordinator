@@ -82,7 +82,7 @@ def _get_redis_client():
                 detail="Currently your request cannot be processed, developers are notified and they resolve this issue."
             )
         testing_mode = bool(getattr(settings, "IS_TESTING", False))
-        timeout = getattr(settings, "REDIS_SOCKET_TIMEOUT", 0.02 if testing_mode else 0.5)
+        timeout = getattr(settings, "REDIS_SOCKET_TIMEOUT", 0.02 if testing_mode else 5.0)
 
         client = None
         try:
