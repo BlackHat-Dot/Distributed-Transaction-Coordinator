@@ -756,9 +756,10 @@ def send_otp(request):
 
     # In production/testing: enforce IP+email block, cooldown, abandonment tracking, and daily limit
     if not is_dev_mode:
-        client_ip   = _get_client_ip(request)
-        block_key   = f"dtc:ip_block:{client_ip}:{_email_hash(email)}"
-        abandon_key = f"dtc:ip_abandon:{client_ip}:{_email_hash(email)}"
+        from coordinator.session_captcha import get_verified_session_id
+        session_id  = get_verified_session_id(request) or "anon"
+        block_key   = f"dtc:sess_block:{session_id}:{_email_hash(email)}"
+        abandon_key = f"dtc:sess_abandon:{session_id}:{_email_hash(email)}"
 
         # 1. IP+email block check (wrong OTPs or abandonment abuse)
         is_blocked = False
@@ -780,8 +781,8 @@ def send_otp(request):
         if is_blocked:
             return Response(
                 {
-                    "error": "Your network has been temporarily blocked from requesting codes for this email due to repeated abuse. Try again in 24 hours.",
-                    "code": "IP_EMAIL_BLOCKED",
+                    "error": "Your session has been temporarily blocked from requesting codes for this email due to repeated abuse. Try again in 24 hours.",
+                    "code": "SESSION_EMAIL_BLOCKED",
                     "retry_after": ttl,
                 },
                 status=429,
@@ -866,8 +867,8 @@ def send_otp(request):
                         pass
                     return Response(
                         {
-                            "error": "Too many OTP requests without completing verification. Your network is blocked for 24 hours.",
-                            "code": "IP_EMAIL_BLOCKED",
+                            "error": "Too many OTP requests without completing verification. Your session is blocked for 24 hours.",
+                            "code": "SESSION_EMAIL_BLOCKED",
                             "retry_after": 86400,
                         },
                         status=429,
@@ -1031,10 +1032,11 @@ def verify_otp(request):
             status=409,
         )
 
-    client_ip = _get_client_ip(request)
-    block_key = f"dtc:ip_block:{client_ip}:{_email_hash(email)}"
-    fail_key = f"dtc:ip_fail:{client_ip}:{_email_hash(email)}"
-    abandon_key = f"dtc:ip_abandon:{client_ip}:{_email_hash(email)}"
+    from coordinator.session_captcha import get_verified_session_id
+    session_id = get_verified_session_id(request) or "anon"
+    block_key = f"dtc:sess_block:{session_id}:{_email_hash(email)}"
+    fail_key = f"dtc:sess_fail:{session_id}:{_email_hash(email)}"
+    abandon_key = f"dtc:sess_abandon:{session_id}:{_email_hash(email)}"
 
     # In production: check IP+email block before allowing verify attempt
     if not is_dev_mode:
@@ -1057,8 +1059,8 @@ def verify_otp(request):
         if is_blocked:
             return Response(
                 {
-                    "error": "Your network has been temporarily blocked from accessing this email. Try again in 24 hours.",
-                    "code": "IP_EMAIL_BLOCKED",
+                    "error": "Your session has been temporarily blocked from accessing this email. Try again in 24 hours.",
+                    "code": "SESSION_EMAIL_BLOCKED",
                     "retry_after": ttl,
                 },
                 status=429,
@@ -1127,8 +1129,8 @@ def verify_otp(request):
 
             return Response(
                 {
-                    "error": "Your network has been blocked from accessing this email for 24 hours due to too many failed attempts.",
-                    "code": "IP_EMAIL_BLOCKED",
+                    "error": "Your session has been blocked from accessing this email for 24 hours due to too many failed attempts.",
+                    "code": "SESSION_EMAIL_BLOCKED",
                     "retry_after": 86400,
                 },
                 status=429,
@@ -1352,3 +1354,107 @@ def logout(request):
                     pass
 
     return Response({"status": "logged_out"}, status=200)
+
+
+@api_view(["GET", "POST"])
+def issue_session(request):
+    """Issue or validate a signed anonymous session token and report clearance status."""
+    from coordinator.session_captcha import (
+        get_verified_session_id,
+        has_clearance,
+        issue_signed_session_id,
+    )
+
+    sid = get_verified_session_id(request)
+    raw_token = (
+        request.headers.get("X-Session-ID", "").strip()
+        if hasattr(request, "headers")
+        else ""
+    ) or (request.COOKIES.get("dtc_anon_sid", "").strip() if hasattr(request, "COOKIES") else "")
+
+    if not sid:
+        raw_token = issue_signed_session_id()
+        cleared = False
+    else:
+        cleared = has_clearance(sid)
+
+    resp = Response(
+        {
+            "session_id": raw_token,
+            "cleared": cleared,
+            "sitekey": getattr(settings, "HCAPTCHA_SITEKEY", ""),
+        },
+        status=200,
+    )
+    resp["X-Session-ID"] = raw_token
+    resp.set_cookie("dtc_anon_sid", raw_token, max_age=86400 * 30, httponly=True, samesite="Lax")
+    return resp
+
+
+@api_view(["POST"])
+def verify_captcha(request):
+    """Verify hCaptcha token and grant 30-minute Redis clearance (clr:s:{session})."""
+    from coordinator.session_captcha import (
+        get_verified_session_id,
+        grant_clearance,
+        verify_hcaptcha_token,
+    )
+
+    sid = get_verified_session_id(request)
+    if not sid:
+        return Response(
+            {"error": "Valid signed session is required.", "code": "INVALID_SESSION"},
+            status=403,
+        )
+
+    fail_key = f"dtc:cap_fail:{sid}"
+    client = _get_redis_client()
+    fails = 0
+    if client:
+        try:
+            fails = int(client.get(fail_key) or 0)
+        except Exception:
+            pass
+    else:
+        fails = int(cache.get(fail_key) or 0)
+
+    if fails >= 5:
+        return Response(
+            {"error": "Too many failed captcha attempts for this session.", "code": "CAPTCHA_RATE_LIMITED"},
+            status=429,
+        )
+
+    token = request.data.get("token") if hasattr(request, "data") else None
+    ok, err_code = verify_hcaptcha_token(token)
+    if not ok:
+        if client:
+            try:
+                pipe = client.pipeline()
+                pipe.incr(fail_key)
+                pipe.expire(fail_key, 900)
+                pipe.execute()
+            except Exception:
+                pass
+        else:
+            cache.set(fail_key, fails + 1, timeout=900)
+        return Response(
+            {"error": "Captcha verification failed.", "code": err_code or "CAPTCHA_FAILED"},
+            status=403,
+        )
+
+    ttl = int(getattr(settings, "HCAPTCHA_CLEARANCE_TTL", 1800))
+    if not grant_clearance(sid, ttl=ttl):
+        return Response(
+            {"error": "Unable to record captcha clearance.", "code": "CLEARANCE_STORE_ERROR"},
+            status=503,
+        )
+
+    if client:
+        try:
+            client.delete(fail_key)
+        except Exception:
+            pass
+    else:
+        cache.delete(fail_key)
+
+    return Response({"success": True, "expires_in_seconds": ttl}, status=200)

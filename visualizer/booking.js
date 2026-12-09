@@ -411,6 +411,20 @@ async function fetchJson(url, options = {}, timeoutMs = 8000) {
     } catch {
       data = {};
     }
+
+    if (
+      res.status === 403 &&
+      data &&
+      data.code === "CAPTCHA_REQUIRED" &&
+      !options._captchaRetried &&
+      typeof window.dtcEnsureCaptchaCleared === "function"
+    ) {
+      const cleared = await window.dtcEnsureCaptchaCleared(data.sitekey, CONFIG.coordinatorUrl);
+      if (cleared) {
+        return fetchJson(url, { ...options, _captchaRetried: true }, timeoutMs);
+      }
+    }
+
     return { ok: res.ok, status: res.status, data };
   } catch (err) {
     clearTimeout(timeoutId);

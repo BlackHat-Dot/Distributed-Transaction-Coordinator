@@ -48,6 +48,7 @@ services:
       SECRET_KEY: ${SECRET_KEY:?SECRET_KEY environment variable is required}
       INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:?INTERNAL_SERVICE_KEY environment variable is required}
       MAX_ACTOR_HOLDS: ${MAX_ACTOR_HOLDS:-10}
+      HCAPTCHA_SITEKEY: ${HCAPTCHA_SITEKEY:-}
     ports:
       - "8000:8000"
     depends_on:
@@ -118,6 +119,9 @@ services:
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?PUBLIC_BASE_URL environment variable is required}
       GATE_API_KEY: ${GATE_API_KEY:?GATE_API_KEY environment variable is required}
+      HCAPTCHA_SITEKEY: ${HCAPTCHA_SITEKEY:-}
+      HCAPTCHA_SECRET: ${HCAPTCHA_SECRET:-}
+      HCAPTCHA_CLEARANCE_TTL: ${HCAPTCHA_CLEARANCE_TTL:-1800}
     ports:
       - "8002:8002"
     depends_on:
