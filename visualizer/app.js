@@ -544,6 +544,19 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 12000) {
       data = { raw: text };
     }
 
+    if (
+      response.status === 403 &&
+      data &&
+      data.code === "CAPTCHA_REQUIRED" &&
+      !options._captchaRetried &&
+      typeof window.dtcEnsureCaptchaCleared === "function"
+    ) {
+      const cleared = await window.dtcEnsureCaptchaCleared(data.sitekey, CONFIG.coordinatorUrl);
+      if (cleared) {
+        return fetchWithTimeout(url, { ...options, _captchaRetried: true }, timeoutMs);
+      }
+    }
+
     return { ok: response.ok, status: response.status, data, latency: duration, headers: response.headers };
   } catch (err) {
     clearTimeout(timeoutId);

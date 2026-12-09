@@ -8,7 +8,7 @@ from rest_framework.permissions import BasePermission
 from rest_framework.throttling import SimpleRateThrottle
 from rest_framework.views import exception_handler
 
-from coordinator.auth_views import _get_caller, _get_client_ip
+from coordinator.auth_views import _get_caller
 
 logger = logging.getLogger(__name__)
 
@@ -17,23 +17,18 @@ AUTH_MSG = "Authentication required. Please sign in to book seats."
 
 class SafeRateThrottle(SimpleRateThrottle):
     """
-    Base throttle that safely identifies clients using verified IP
-    instead of spoofable raw X-Forwarded-For headers.
+    Base throttle identifying callers strictly by verified JWT user_id or signed session ID
+    (no IP-based throttling).
     """
     def get_ident(self, request):
-        try:
-            ip = _get_client_ip(request)
-            if ip and ip != "unknown":
-                return ip
-        except Exception as exc:
-            logger.warning("Failed to resolve client IP in SafeRateThrottle: %s", exc)
-
-        meta = getattr(request, "META", None)
-        if meta and hasattr(meta, "get"):
-            remote_addr = meta.get("REMOTE_ADDR")
-            if isinstance(remote_addr, str) and remote_addr.strip():
-                return remote_addr.strip()
-        return "unknown"
+        caller = _get_caller(request)
+        if caller and caller.is_authenticated and caller.user_id:
+            return f"user_{caller.user_id}"
+        from coordinator.session_captcha import get_verified_session_id
+        sid = get_verified_session_id(request)
+        if sid:
+            return f"sess_{sid}"
+        return "anon"
 
     def allow_request(self, request, view):
         if self.rate is None:
@@ -116,11 +111,7 @@ class BookingRateThrottle(SafeRateThrottle):
         if caller and caller.is_staff:  # staff skip throttling
             return None
 
-        if caller and caller.is_authenticated and caller.user_id:
-            ident = f"user_{caller.user_id}"
-        else:
-            ident = f"ip_{self.get_ident(request)}"
-
+        ident = self.get_ident(request)
         return self.cache_format % {"scope": self.scope, "ident": ident}
 
 
@@ -141,11 +132,7 @@ class TransactionReadRateThrottle(SafeRateThrottle):
         if caller and caller.is_staff:  # staff skip throttling
             return None
 
-        if caller and caller.is_authenticated and caller.user_id:
-            ident = f"user_{caller.user_id}"
-        else:
-            ident = f"ip_{self.get_ident(request)}"
-
+        ident = self.get_ident(request)
         return self.cache_format % {"scope": self.scope, "ident": ident}
 
 

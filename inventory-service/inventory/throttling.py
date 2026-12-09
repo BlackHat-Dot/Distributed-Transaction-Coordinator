@@ -177,36 +177,31 @@ class UserActionRateThrottle(BaseInventoryThrottle):
         }
 
 
+def _session_or_user_ident(request):
+    """Resolve throttle identity strictly from JWT user_id or signed session ID (no IP)."""
+    uid = _get_authenticated_user_id(request)
+    if uid:
+        return f"user_{str(uid).strip()}"
+    session_id = _get_session_id(request)
+    return f"session_{session_id}" if session_id else "anon"
+
+
 class AnonIpRateThrottle(BaseInventoryThrottle):
-    """
-    Rate limits unauthenticated requests using session ID where available,
-    falling back to client IP when no session header or cookie is present.
-    """
+    """Rate limits unauthenticated requests strictly by signed session ID."""
     scope = "inventory_anon"
 
     def get_cache_key(self, request, view):
-        uid = _get_authenticated_user_id(request)
-        if uid:
+        if _get_authenticated_user_id(request):
             return None  # Authenticated; already handled by UserActionRateThrottle
-
-        session_id = _get_session_id(request)
-        if session_id:
-            ident = f"session_{session_id}"
-        else:
-            ident = f"ip_{self.get_ident(request)}"
 
         return self.cache_format % {
             "scope": self.scope,
-            "ident": ident,
+            "ident": _session_or_user_ident(request),
         }
 
 
 class SeatListRateThrottle(BaseInventoryThrottle):
-    """
-    Rate limits seat viewing requests to 10/min per anonymous session ID.
-    If no session ID is present, falls back to client IP.
-    Internal service and staff calls are exempt.
-    """
+    """Rate limits seat viewing requests by JWT user or signed session ID."""
     scope = "inventory_seat_list"
     fallback_scope = "inventory_anon"
 
@@ -214,37 +209,21 @@ class SeatListRateThrottle(BaseInventoryThrottle):
         if request.method != "GET":
             return None
 
-        # Check for persistent anonymous session ID
-        session_id = _get_session_id(request)
-        if session_id:
-            ident = f"session_{session_id}"
-        else:
-            ident = f"ip_{self.get_ident(request)}"
-
         return self.cache_format % {
             "scope": self.scope,
-            "ident": ident,
+            "ident": _session_or_user_ident(request),
         }
 
 
 class CheckReservationRateThrottle(BaseInventoryThrottle):
-    """
-    Rate limits transaction reservation checks using session ID where available,
-    falling back to client IP. Internal service calls are exempt.
-    """
+    """Rate limits reservation checks by JWT user or signed session ID."""
     scope = "inventory_check"
     fallback_scope = "inventory_anon"
 
     def get_cache_key(self, request, view):
-        session_id = _get_session_id(request)
-        if session_id:
-            ident = f"session_{session_id}"
-        else:
-            ident = f"ip_{self.get_ident(request)}"
-
         return self.cache_format % {
             "scope": self.scope,
-            "ident": ident,
+            "ident": _session_or_user_ident(request),
         }
 
 
