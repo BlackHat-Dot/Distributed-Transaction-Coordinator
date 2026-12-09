@@ -5,12 +5,13 @@ import uuid
 from unittest.mock import MagicMock, patch
 
 from django.core.cache import cache
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
 
 from coordinator.auth_views import _create_jwt
 from coordinator.models import Transaction, Ticket
+from coordinator.ticket_views import issue_staff_gate_key, verify_staff_gate_key
 
 
 class TicketRedemptionAndIssuanceTests(TestCase):
@@ -20,7 +21,8 @@ class TicketRedemptionAndIssuanceTests(TestCase):
         self.user_email = "ticket.shopper@gmail.com"
         self.jwt_token = _create_jwt(self.user_id, self.user_email, session_id="sid_ticket")
         self.auth_headers = {"HTTP_AUTHORIZATION": f"Bearer {self.jwt_token}"}
-        self.gate_key = "gate-secret-key-change-in-production"
+        self.staff_name = "gate_officer_1"
+        self.gate_key = issue_staff_gate_key(self.staff_name)
         cache.clear()
 
         # Create COMPLETED transaction
@@ -153,6 +155,15 @@ class TicketRedemptionAndIssuanceTests(TestCase):
         )
         self.assertEqual(resp.status_code, 401)
 
+        # Raw GATE_API_KEY must be rejected (zero fallbacks)
+        resp = self.client.post(
+            "/gate/redeem/",
+            {"ticket_code": self.ticket.ticket_code},
+            HTTP_X_GATE_API_KEY="gate-secret-key-change-in-production",
+            format="json",
+        )
+        self.assertEqual(resp.status_code, 401)
+
         # Key verification action
         resp = self.client.post(
             "/gate/redeem/",
@@ -162,16 +173,18 @@ class TicketRedemptionAndIssuanceTests(TestCase):
         )
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.data.get("status"), "KEY_VALID")
+        self.assertEqual(resp.data.get("staff"), self.staff_name)
 
     def test_gate_redeem_successful_and_prevents_double_entry(self):
         """First gate scan grants admission (200 REDEEMED); second scan fails with 409 ALREADY_USED."""
         headers = {"HTTP_X_GATE_API_KEY": self.gate_key}
-        payload = {"ticket_code": self.ticket.ticket_code, "operator": "gate_officer_1"}
+        payload = {"ticket_code": self.ticket.ticket_code}
 
         # First scan: Admission granted
         resp = self.client.post("/gate/redeem/", payload, **headers, format="json")
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.data.get("status"), "REDEEMED")
+        self.assertEqual(resp.data.get("staff"), self.staff_name)
         self.assertEqual(resp.data.get("seat_label"), "A-101")
 
         self.ticket.refresh_from_db()
@@ -222,3 +235,58 @@ class TicketRedemptionAndIssuanceTests(TestCase):
             resp4 = self.client.post(url, **self.auth_headers)
             self.assertEqual(resp4.status_code, 429)
             self.assertEqual(resp4.data.get("code"), "RATE_LIMITED")
+
+
+class SignedStaffGateKeyTests(SimpleTestCase):
+    def setUp(self):
+        cache.clear()
+        self.client = APIClient()
+
+    def tearDown(self):
+        cache.clear()
+
+    def test_issue_and_verify_signed_staff_key_rigid(self):
+        """Signed staff keys decode to staff name; raw GATE_API_KEY, tampered, and revoked keys fail."""
+        key_alice = issue_staff_gate_key("alice")
+        key_bob = issue_staff_gate_key("bob")
+
+        staff, err = verify_staff_gate_key(key_alice)
+        self.assertIsNone(err)
+        self.assertEqual(staff, "alice")
+
+        # Raw GATE_API_KEY rejected (no fallback)
+        staff_raw, err_raw = verify_staff_gate_key("gate-secret-key-change-in-production")
+        self.assertIsNone(staff_raw)
+        self.assertEqual(err_raw, "UNAUTHORIZED")
+
+        # Tampered key rejected
+        staff_tampered, err_tampered = verify_staff_gate_key(key_alice + "x")
+        self.assertIsNone(staff_tampered)
+        self.assertEqual(err_tampered, "UNAUTHORIZED")
+
+        # Revoked staff rejected while other staff unaffected
+        cache.set("dtc:gate:revoked:alice", "1", timeout=60)
+        with patch("coordinator.ticket_views._get_redis_client", return_value=None):
+            s_a, e_a = verify_staff_gate_key(key_alice)
+            s_b, e_b = verify_staff_gate_key(key_bob)
+            self.assertIsNone(s_a)
+            self.assertEqual(e_a, "UNAUTHORIZED")
+            self.assertEqual(s_b, "bob")
+
+    def test_gate_redeem_rate_limits_independently_per_staff(self):
+        """Rate limit on /gate/redeem/ is isolated per decoded staff name, not IP."""
+        key_alice = issue_staff_gate_key("alice")
+        key_bob = issue_staff_gate_key("bob")
+
+        with patch.dict("os.environ", {"GATE_RATE_LIMIT": "2"}), \
+             patch("coordinator.ticket_views._get_redis_client", return_value=None):
+            for _ in range(2):
+                r = self.client.post("/gate/redeem/", {"action": "verify_key"}, HTTP_X_GATE_API_KEY=key_alice, format="json")
+                self.assertEqual(r.status_code, 200)
+            r_blocked = self.client.post("/gate/redeem/", {"action": "verify_key"}, HTTP_X_GATE_API_KEY=key_alice, format="json")
+            self.assertEqual(r_blocked.status_code, 429)
+
+            # Bob is unaffected by Alice's rate limit even from the same loopback IP
+            r_bob = self.client.post("/gate/redeem/", {"action": "verify_key"}, HTTP_X_GATE_API_KEY=key_bob, format="json")
+            self.assertEqual(r_bob.status_code, 200)
+            self.assertEqual(r_bob.data.get("staff"), "bob")
