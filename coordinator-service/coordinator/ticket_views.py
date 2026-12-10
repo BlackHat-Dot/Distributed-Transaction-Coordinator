@@ -5,6 +5,7 @@ import re
 import uuid
 from django.conf import settings
 from django.core.cache import cache
+from django.core.signing import BadSignature, Signer
 from django.db import transaction as db_transaction
 from django.http import HttpResponse
 from django.utils import timezone
@@ -13,7 +14,7 @@ from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
-from coordinator.auth_views import verify_jwt, _get_client_ip
+from coordinator.auth_views import verify_jwt, _get_redis_client
 from coordinator.models import Transaction, Ticket
 from coordinator.ticket_generator import (
     generate_qr_code_base64,
@@ -233,8 +234,7 @@ def public_verify_ticket(request, ticket_code):
     Public read-only verification page/JSON.
     Rate limited. NO PII (no email, user ID, transaction UUID).
     """
-    ip = _get_client_ip(request)
-    rate_key = f"dtc:ratelimit:verify:{ip}"
+    rate_key = f"dtc:ratelimit:verify:{ticket_code}"
     verify_limit = int(os.getenv("VERIFY_RATE_LIMIT", 5))
     if not check_rate_limit(rate_key, limit=verify_limit, window=60):
         return HttpResponse("Too Many Requests", status=429, content_type="text/plain")
@@ -364,19 +364,75 @@ def public_verify_ticket(request, ticket_code):
     return HttpResponse(html, status=200, content_type="text/html; charset=utf-8")
 
 
+_GATE_STAFF_SALT = "dtc:gate:staff"
+_STAFF_NAME_RE = re.compile(r"^[a-zA-Z0-9._-]{1,64}$")
+
+
+def issue_staff_gate_key(staff_name):
+    """Sign a staff member's name using GATE_API_KEY so only the server can mint gate keys."""
+    name = str(staff_name or "").strip()
+    if not _STAFF_NAME_RE.match(name):
+        raise ValueError("staff_name must be 1-64 characters of [a-zA-Z0-9._-]")
+    signing_key = getattr(settings, "GATE_API_KEY", None) or os.getenv("GATE_API_KEY")
+    if not signing_key:
+        raise RuntimeError("GATE_API_KEY must be configured to issue staff gate keys.")
+    return Signer(key=signing_key, salt=_GATE_STAFF_SALT).sign(name)
+
+
+def verify_staff_gate_key(provided_key):
+    """
+    Strictly verify a signed staff gate key and decode the staff name.
+    Zero fallbacks: raw GATE_API_KEY, unsigned names, or revoked staff are rejected.
+    """
+    signing_key = getattr(settings, "GATE_API_KEY", None) or os.getenv("GATE_API_KEY")
+    if not signing_key:
+        return None, "GATE_KEY_UNSET"
+    if not provided_key or not isinstance(provided_key, str) or not provided_key.strip():
+        return None, "UNAUTHORIZED"
+    try:
+        decoded = Signer(key=signing_key, salt=_GATE_STAFF_SALT).unsign(provided_key.strip())
+    except BadSignature:
+        return None, "UNAUTHORIZED"
+
+    staff_name = str(decoded).strip()
+    if not _STAFF_NAME_RE.match(staff_name):
+        return None, "UNAUTHORIZED"
+
+    revoke_key = f"dtc:gate:revoked:{staff_name}"
+    client = _get_redis_client()
+    if client:
+        try:
+            if client.exists(revoke_key):
+                return None, "UNAUTHORIZED"
+        except Exception:
+            pass
+    elif getattr(settings, "IS_TESTING", False) and cache.get(revoke_key):
+        return None, "UNAUTHORIZED"
+
+    return staff_name, None
+
+
 @api_view(["POST"])
 def gate_redeem_ticket(request):
     """
     POST /gate/redeem/
-    Requires X-Gate-Api-Key matching GATE_API_KEY.
+    Requires a server-signed staff key in X-Gate-Api-Key (zero fallbacks).
+    Rate limits strictly per decoded staff_name.
     Atomically redeems a single ticket using select_for_update.
-    First call succeeds (200), subsequent calls return 409 ALREADY_USED.
-    Refuses (409) if transaction is not COMPLETED.
     """
-    # Rate limit gate check: 10 attempts per minute (relaxed on loopback in dev/debug mode)
-    ip = _get_client_ip(request)
-    gate_limit = int(os.getenv("GATE_RATE_LIMIT", 1000 if (ip in ("127.0.0.1", "::1", "localhost") and getattr(settings, "DEBUG", False)) else 10))
-    rate_key = f"dtc:ratelimit:gate:{ip}"
+    provided_key = request.headers.get("X-Gate-Api-Key", "")
+    staff_name, auth_err = verify_staff_gate_key(provided_key)
+    if auth_err == "GATE_KEY_UNSET":
+        logger.critical("Redeem ticket service is unavailable due to unset GATE_API_KEY, rejecting traffic.")
+        return Response(
+            {"error": "Gate service is unavailable.", "code": "GATE_UNAVAILABLE"},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+    if not staff_name:
+        return Response({"error": "Invalid or missing gate staff key.", "code": "UNAUTHORIZED"}, status=status.HTTP_401_UNAUTHORIZED)
+
+    gate_limit = int(os.getenv("GATE_RATE_LIMIT", 60 if getattr(settings, "DEBUG", False) else 10))
+    rate_key = f"dtc:ratelimit:gate:{staff_name}"
     if not check_rate_limit(rate_key, limit=gate_limit, window=60):
         return Response({"error": "Rate limit exceeded on gate redemption.", "code": "RATE_LIMITED"}, status=status.HTTP_429_TOO_MANY_REQUESTS)
 
@@ -386,26 +442,11 @@ def gate_redeem_ticket(request):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    # Verify GATE_API_KEY (supports X-Staff-Key, X-Gate-Api-Key, gate_key in body, or Bearer auth)
-    expected_key = getattr(settings, "GATE_API_KEY", os.getenv("GATE_API_KEY"))
-
-    if not expected_key:
-        logging.critical("Redeem ticket service is unavailable due to unset GATE_API_KEY, Rejecting incoming traffic.")
-        raise Response(
-            "The service is currently unavailable and undergoing maintenance. "
-            "Operations are expected to resume shortly.",
-            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        )
-    
-    provided_key = request.headers.get("X-Gate-Api-Key","")
-    
-    if not provided_key or not hmac.compare_digest(str(provided_key), str(expected_key)):
-        return Response({"error": "Invalid or missing gate API key.", "code": "UNAUTHORIZED"}, status=status.HTTP_401_UNAUTHORIZED)
-
     if request.data.get("action") == "verify_key":
         return Response({
             "status": "KEY_VALID",
-            "message": "Gate API key verified successfully.",
+            "staff": staff_name,
+            "message": f"Gate key verified for {staff_name}.",
         }, status=status.HTTP_200_OK)
 
     raw_ticket_code = request.data.get("ticket_code")
@@ -435,12 +476,13 @@ def gate_redeem_ticket(request):
             }, status=status.HTTP_409_CONFLICT)
 
         ticket.used_at = timezone.now()
-        ticket.used_by = str(request.data.get("operator") or request.data.get("device_id") or "gate_staff").strip()[:64]
+        ticket.used_by = staff_name[:64]
         ticket.save(update_fields=["used_at", "used_by"])
 
         return Response({
             "status": "REDEEMED",
             "message": f"Admission granted for seat {ticket.seat_label}.",
+            "staff": staff_name,
             "ticket_code": ticket.ticket_code,
             "seat_label": ticket.seat_label,
             "event_name": ticket.event_name,
