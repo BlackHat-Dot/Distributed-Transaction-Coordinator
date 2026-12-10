@@ -1387,7 +1387,7 @@ def issue_session(request):
         status=200,
     )
     resp["X-Session-ID"] = raw_token
-    resp.set_cookie("dtc_anon_sid", raw_token, max_age=86400 * 30, httponly=True, samesite="Lax")
+    resp.set_cookie("dtc_anon_sid", raw_token, max_age=1800, httponly=True, samesite="Lax")
     return resp
 
 

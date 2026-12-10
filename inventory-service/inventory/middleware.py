@@ -66,7 +66,7 @@ class AnonymousSessionMiddleware:
             from .throttling import _SESSION_SIGNER_SALT
             signer = TimestampSigner(salt=_SESSION_SIGNER_SALT)
             try:
-                signer.unsign(raw_token.strip(), max_age=86400 * 30)
+                signer.unsign(raw_token.strip(), max_age=1800)
                 response["X-Session-ID"] = raw_token.strip()
                 return response
             except Exception:
@@ -77,7 +77,7 @@ class AnonymousSessionMiddleware:
             from .throttling import issue_signed_session_id
             new_sid = issue_signed_session_id()
             response["X-Session-ID"] = new_sid
-            response.set_cookie("dtc_anon_sid", new_sid, max_age=86400 * 30, httponly=True, samesite="Lax")
+            response.set_cookie("dtc_anon_sid", new_sid, max_age=1800, httponly=True, samesite="Lax")
 
         return response
 
@@ -151,6 +151,6 @@ class CaptchaClearanceMiddleware:
         if not sid:
             new_sid = issue_signed_session_id()
             resp["X-Session-ID"] = new_sid
-            resp.set_cookie("dtc_anon_sid", new_sid, max_age=86400 * 30, httponly=True, samesite="Lax")
+            resp.set_cookie("dtc_anon_sid", new_sid, max_age=1800, httponly=True, samesite="Lax")
         return resp
 
