@@ -248,7 +248,7 @@ def _generate_user_id(email):
     sha = hashlib.sha256(norm.encode("utf-8")).hexdigest()[:16]
     return f"usr_{sha}"
 
-
+# not in use
 def _get_client_ip(request):
     """
     Safely resolves client IP address (SEC-05).
