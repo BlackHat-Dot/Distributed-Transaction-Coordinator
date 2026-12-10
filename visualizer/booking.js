@@ -436,60 +436,73 @@ async function fetchJson(url, options = {}, timeoutMs = 8000) {
    TOAST SYSTEM (DEDUPLICATED / AGGREGATED WITH ×N COUNTER)
    ========================================================================== */
 
-const activeToasts = new Map();
+let activeToast = null;
 
-function showToast({ title, message, type = "normal", icon = "ℹ", duration = 4000 }) {
+function _dismissActiveToast(direction = 1) {
+  if (!activeToast || activeToast.closing) return;
+  const target = activeToast;
+  target.closing = true;
+  clearTimeout(target.timeoutId);
+
+  const el = target.element;
+  el.style.transition = "transform 0.2s ease, opacity 0.2s ease";
+  el.style.transform = `translateX(${direction * 120}px)`;
+  el.style.opacity = "0";
+
+  setTimeout(() => {
+    if (el.parentNode) el.remove();
+    if (activeToast === target) {
+      activeToast = null;
+    }
+  }, 200);
+}
+
+function _attachToastSwipe(toastEl, onDismiss) {
+  let startX = 0;
+  let currentDx = 0;
+  let dragging = false;
+
+  toastEl.style.touchAction = "pan-y";
+  toastEl.style.userSelect = "none";
+  toastEl.style.cursor = "grab";
+
+  toastEl.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    dragging = true;
+    startX = e.clientX;
+    currentDx = 0;
+    toastEl.style.transition = "none";
+    toastEl.style.cursor = "grabbing";
+    try { toastEl.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+
+  toastEl.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    currentDx = e.clientX - startX;
+    toastEl.style.transform = `translateX(${currentDx}px)`;
+    toastEl.style.opacity = String(Math.max(0.15, 1 - Math.abs(currentDx) / 160));
+  });
+
+  const endDrag = () => {
+    if (!dragging) return;
+    dragging = false;
+    toastEl.style.cursor = "grab";
+    if (Math.abs(currentDx) > 50) {
+      onDismiss(currentDx >= 0 ? 1 : -1);
+    } else {
+      toastEl.style.transition = "transform 0.2s ease, opacity 0.2s ease";
+      toastEl.style.transform = "translateX(0)";
+      toastEl.style.opacity = "1";
+    }
+  };
+
+  toastEl.addEventListener("pointerup", endDrag);
+  toastEl.addEventListener("pointercancel", endDrag);
+}
+
+function _renderNextToast({ title, message, type, icon, count = 1 }) {
   if (!DOM.toastContainer) return;
 
-  // Use title + type composite key to aggregate identical prompt categories
-  const toastKey = `${type}::${title}`;
-
-  if (activeToasts.has(toastKey)) {
-    const existing = activeToasts.get(toastKey);
-    if (existing && existing.element && existing.element.parentNode) {
-      existing.count += 1;
-
-      // Update message text to the latest seat/context details
-      if (existing.descEl) {
-        existing.descEl.textContent = message;
-      }
-
-      // Update or create multiplier badge (e.g. x2, x3, x4...)
-      if (!existing.countBadge) {
-        const badge = document.createElement("span");
-        badge.className = "toast-count-badge";
-        badge.textContent = `x${existing.count}`;
-        existing.titleEl.appendChild(badge);
-        existing.countBadge = badge;
-      } else {
-        existing.countBadge.textContent = `x${existing.count}`;
-        existing.countBadge.style.animation = "none";
-        void existing.countBadge.offsetWidth;
-        existing.countBadge.style.animation = "toast-badge-pop 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275)";
-      }
-
-      // Re-trigger card pulse bump
-      existing.element.style.animation = "none";
-      void existing.element.offsetWidth;
-      existing.element.style.animation = "toast-bump 0.2s cubic-bezier(0.16, 1, 0.3, 1)";
-
-      // Reset and extend dismissal timer
-      clearTimeout(existing.timeoutId);
-      existing.timeoutId = setTimeout(() => {
-        existing.element.style.opacity = "0";
-        existing.element.style.transform = "translateY(10px)";
-        existing.element.style.transition = "all 0.3s ease";
-        setTimeout(() => {
-          if (existing.element.parentNode) existing.element.remove();
-          activeToasts.delete(toastKey);
-        }, 300);
-      }, duration);
-
-      return;
-    }
-  }
-
-  // Create brand new toast
   const toast = document.createElement("div");
   toast.className = `toast toast-${type}`;
   toast.innerHTML = `
@@ -503,27 +516,58 @@ function showToast({ title, message, type = "normal", icon = "ℹ", duration = 4
 
   const strongEl = toast.querySelector(".toast-title-text");
   const descEl = toast.querySelector(".toast-desc-text");
+  let countBadge = null;
+  if (count > 1) {
+    countBadge = document.createElement("span");
+    countBadge.className = "toast-count-badge";
+    countBadge.textContent = `x${count}`;
+    strongEl.appendChild(countBadge);
+  }
 
-  const entry = {
+  activeToast = {
+    key: `${type}::${title}`,
     element: toast,
-    count: 1,
-    countBadge: null,
+    count,
+    countBadge,
     titleEl: strongEl,
-    descEl: descEl,
-    timeoutId: null
+    descEl,
+    closing: false,
+    timeoutId: setTimeout(() => _dismissActiveToast(1), 5000),
   };
 
-  activeToasts.set(toastKey, entry);
+  _attachToastSwipe(toast, _dismissActiveToast);
+}
 
-  entry.timeoutId = setTimeout(() => {
-    toast.style.opacity = "0";
-    toast.style.transform = "translateY(10px)";
-    toast.style.transition = "all 0.3s ease";
-    setTimeout(() => {
-      if (toast.parentNode) toast.remove();
-      activeToasts.delete(toastKey);
-    }, 300);
-  }, duration);
+function showToast({ title, message, type = "normal", icon = "ℹ" }) {
+  if (!DOM.toastContainer) return;
+  const toastKey = `${type}::${title}`;
+
+  if (activeToast && !activeToast.closing && activeToast.key === toastKey) {
+    activeToast.count += 1;
+    if (activeToast.descEl) activeToast.descEl.textContent = message;
+    if (!activeToast.countBadge) {
+      const badge = document.createElement("span");
+      badge.className = "toast-count-badge";
+      badge.textContent = `x${activeToast.count}`;
+      activeToast.titleEl.appendChild(badge);
+      activeToast.countBadge = badge;
+    } else {
+      activeToast.countBadge.textContent = `x${activeToast.count}`;
+    }
+    clearTimeout(activeToast.timeoutId);
+    activeToast.timeoutId = setTimeout(() => _dismissActiveToast(1), 5000);
+    return;
+  }
+
+  if (activeToast) {
+    clearTimeout(activeToast.timeoutId);
+    if (activeToast.element && activeToast.element.parentNode) {
+      activeToast.element.remove();
+    }
+    activeToast = null;
+  }
+
+  _renderNextToast({ key: toastKey, title, message, type, icon, count: 1 });
 }
 
 /* ==========================================================================
