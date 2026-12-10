@@ -63,8 +63,8 @@ def _get_verified_session_id(request):
     signer = TimestampSigner(salt=_SESSION_SIGNER_SALT)
 
     try:
-        # Maximum session lifetime: 30 days
-        verified_raw = signer.unsign(token_str, max_age=86400 * 30)
+        # Maximum session lifetime: 30 minutes
+        verified_raw = signer.unsign(token_str, max_age=1800)
     except (BadSignature, SignatureExpired):
         # The user provided a tampered, forged, or expired session ID.
         # "No fallbacks just stop them when something is wrong"

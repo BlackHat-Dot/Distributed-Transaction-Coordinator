@@ -159,8 +159,7 @@ select:focus-visible,
 .btn:focus-visible,
 .seat-tile:focus-visible,
 .health-node:focus-visible {
-  outline: 2px solid var(--pm-signal);
-  outline-offset: 2px;
+  outline: none;
 }
 
 /* ---------- 4. Entry Preloader ---------- */

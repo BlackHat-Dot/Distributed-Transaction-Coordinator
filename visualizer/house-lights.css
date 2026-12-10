@@ -42,7 +42,7 @@ html{background:var(--bg-deep);}
 body,button,input,select,textarea{font-family:var(--font-sans)!important;}
 body{background:var(--bg-deep)!important;color:var(--text-primary);font-size:15px;line-height:1.5;
   font-feature-settings:"ss01","tnum";}
-:focus-visible{outline:2px solid var(--border-focus)!important;outline-offset:3px!important;border-radius:2px;}
+:focus-visible{outline:none!important;}
 ::selection{background:var(--accent-amber);color:#120e0b;}
 
 /* ---------- Spotlight (fine pointers only; JS positions it with transform) ---------- */
@@ -172,8 +172,7 @@ html.hl-arrived #hl-curtain{transform:scaleY(1)!important;transform-origin:top!i
   border:1px dashed var(--accent-amber)!important;color:var(--accent-amber)!important;}
 .seat-tile[data-status="BOOKED"]{background:var(--bg-surface-elevated)!important;border:1px solid transparent!important;color:var(--text-muted)!important;opacity:.7;}
 .seat-tile[data-status="BOOKED"] .seat-num{text-decoration:line-through;}
-.seat-tile.pm-flip::after{content:"";position:absolute;inset:-3px;border:1px solid var(--accent-amber);border-radius:inherit;
-  pointer-events:none;animation:hl-ring .7s var(--ease-light) 1;}
+.seat-tile.pm-flip::after{display:none!important;}
 @keyframes hl-ring{from{transform:scale(1);opacity:1}to{transform:scale(1.7);opacity:0}}
 .legend-seat{border-radius:5px 5px 1px 1px;}
 .quantity-selector-bar{background:none!important;border:0!important;border-top:1px solid var(--border-subtle)!important;

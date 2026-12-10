@@ -109,7 +109,7 @@ class CaptchaClearanceMiddleware:
         if not sid:
             new_token = issue_signed_session_id()
             resp["X-Session-ID"] = new_token
-            resp.set_cookie("dtc_anon_sid", new_token, max_age=86400 * 30, httponly=True, samesite="Lax")
+            resp.set_cookie("dtc_anon_sid", new_token, max_age=1800, httponly=True, samesite="Lax")
         else:
             raw_sid = request.headers.get("X-Session-ID") if hasattr(request, "headers") else None
             if raw_sid:

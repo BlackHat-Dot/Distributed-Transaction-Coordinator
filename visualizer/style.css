@@ -1141,7 +1141,7 @@ button, input, select, textarea {
 }
 
 .form-field input:focus {
-  border-color: var(--border-focus);
+  outline: none;
 }
 
 .form-actions {
