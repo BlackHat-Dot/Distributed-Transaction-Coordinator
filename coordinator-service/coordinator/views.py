@@ -1824,6 +1824,12 @@ def _finish_payment(transaction_id, payment_data, payment_status_code=200, seat_
                     status=409,
                 )
             txn = Transaction.objects.filter(transaction_id=transaction_id).first()
+            if txn and txn.user_email and not getattr(settings, "IS_TESTING", False):
+                try:
+                    from coordinator.tasks import send_ticket_email_task
+                    send_ticket_email_task.delay(str(transaction_id))
+                except Exception as email_exc:
+                    logger.warning("Failed to queue automatic ticket email for tx %s: %s", transaction_id, email_exc)
             data = _txn_json(txn) if txn else {
                 "transaction_id": str(transaction_id),
                 "status": Transaction.Status.COMPLETED,

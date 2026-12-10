@@ -99,10 +99,17 @@ class TicketRedemptionAndIssuanceTests(TestCase):
         self.assertEqual(resp.data.get("code"), "CONFLICT")
 
     def test_get_ticket_pdf_and_ics_downloads(self):
-        """PDF and ICS endpoints generate valid file downloads with correct MIME types and headers."""
-        # PDF download
+        """PDF and ICS endpoints reject normal users (403) and allow internal/staff callers (200)."""
+        from django.conf import settings
+        internal_headers = {"HTTP_X_INTERNAL_SERVICE_KEY": settings.INTERNAL_SERVICE_KEY}
+
         pdf_url = f"/tickets/{self.txn.transaction_id}/pdf/"
-        resp = self.client.get(pdf_url, **self.auth_headers)
+        # Normal user blocked (403)
+        resp_user = self.client.get(pdf_url, **self.auth_headers)
+        self.assertEqual(resp_user.status_code, 403)
+
+        # Internal caller allowed (200)
+        resp = self.client.get(pdf_url, **internal_headers)
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp["Content-Type"], "application/pdf")
         self.assertIn("attachment; filename=", resp["Content-Disposition"])
@@ -110,7 +117,10 @@ class TicketRedemptionAndIssuanceTests(TestCase):
 
         # ICS calendar download
         ics_url = f"/tickets/{self.txn.transaction_id}/calendar.ics"
-        resp = self.client.get(ics_url, **self.auth_headers)
+        resp_ics_user = self.client.get(ics_url, **self.auth_headers)
+        self.assertEqual(resp_ics_user.status_code, 403)
+
+        resp = self.client.get(ics_url, **internal_headers)
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp["Content-Type"], "text/calendar; charset=utf-8")
         self.assertIn(b"BEGIN:VCALENDAR", resp.content)
@@ -290,3 +300,13 @@ class SignedStaffGateKeyTests(SimpleTestCase):
             r_bob = self.client.post("/gate/redeem/", {"action": "verify_key"}, HTTP_X_GATE_API_KEY=key_bob, format="json")
             self.assertEqual(r_bob.status_code, 200)
             self.assertEqual(r_bob.data.get("staff"), "bob")
+
+    def test_pdf_and_ics_require_internal_or_staff_key(self):
+        """Normal JWT users receive 403 on /pdf/ and /calendar.ics; unauthenticated receive 401."""
+        tid = uuid.uuid4()
+        user_jwt = _create_jwt("usr_normal", "user@gmail.com")
+        for suffix in ("pdf/", "calendar.ics"):
+            r_anon = self.client.get(f"/tickets/{tid}/{suffix}")
+            self.assertEqual(r_anon.status_code, 401)
+            r_user = self.client.get(f"/tickets/{tid}/{suffix}", HTTP_AUTHORIZATION=f"Bearer {user_jwt}")
+            self.assertEqual(r_user.status_code, 403)
