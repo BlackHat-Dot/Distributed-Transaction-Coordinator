@@ -1,3 +1,4 @@
+import base64
 import hmac
 import logging
 import os
@@ -11,10 +12,11 @@ from django.http import HttpResponse
 from django.utils import timezone
 from django.utils.html import escape
 from rest_framework import status
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, throttle_classes
 from rest_framework.response import Response
 
-from coordinator.auth_views import verify_jwt, _get_redis_client
+from coordinator.auth_views import verify_jwt, _get_redis_client, _get_caller, _verify_staff_key
+from coordinator.throttling import TransactionReadRateThrottle
 from coordinator.models import Transaction, Ticket
 from coordinator.ticket_generator import (
     generate_qr_code_base64,
@@ -126,7 +128,40 @@ def authenticate_ticket_requester(request, transaction_id):
     return txn, None
 
 
+def _authenticate_internal_or_staff_ticket_requester(request, transaction_id):
+    """Allow only internal service key or staff callers for /pdf/ and /calendar.ics."""
+    internal_key = request.headers.get("X-Internal-Service-Key", "")
+    expected_internal = getattr(settings, "INTERNAL_SERVICE_KEY", None) or os.getenv("INTERNAL_SERVICE_KEY")
+    is_internal = bool(expected_internal and internal_key and hmac.compare_digest(str(internal_key), str(expected_internal)))
+
+    if not is_internal:
+        staff_key = request.headers.get("X-Staff-Key", "")
+        is_staff_key = bool(staff_key and _verify_staff_key(staff_key))
+        caller = _get_caller(request)
+        if not is_staff_key and not (caller and caller.is_staff):
+            if not caller or not caller.is_authenticated:
+                return None, Response(
+                    {"error": "Internal or staff authentication required.", "code": "UNAUTHORIZED"},
+                    status=status.HTTP_401_UNAUTHORIZED,
+                )
+            return None, Response(
+                {"error": "Internal or staff access required.", "code": "FORBIDDEN"},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+    try:
+        tid = uuid.UUID(str(transaction_id))
+    except (ValueError, TypeError, AttributeError):
+        return None, Response({"error": "Invalid transaction ID format.", "code": "BAD_REQUEST"}, status=status.HTTP_400_BAD_REQUEST)
+
+    txn = Transaction.objects.filter(transaction_id=tid).first()
+    if not txn:
+        return None, Response({"error": "Transaction not found.", "code": "NOT_FOUND"}, status=status.HTTP_404_NOT_FOUND)
+    return txn, None
+
+
 @api_view(["GET"])
+@throttle_classes([TransactionReadRateThrottle])
 def get_transaction_tickets(request, transaction_id):
     """
     GET /tickets/<transaction_id>/
@@ -163,21 +198,32 @@ def get_transaction_tickets(request, transaction_id):
         for t in tickets
     ]
 
-    return Response({
+    payload = {
         "transaction_id": str(txn.transaction_id),
         "status": txn.status,
+        "user_email": txn.user_email,
         "event": event_data,
         "tickets": tickets_data,
-    }, status=status.HTTP_200_OK)
+    }
+    if request.query_params.get("include_files") == "1":
+        short_ref = str(txn.transaction_id)[:8]
+        pdf_bytes = generate_tickets_pdf(txn, tickets)
+        ics_bytes = generate_tickets_ics(txn, tickets)
+        payload["pdf_base64"] = base64.b64encode(pdf_bytes).decode("ascii")
+        payload["pdf_filename"] = f"DTC-Ticket-{short_ref}.pdf"
+        payload["ics_base64"] = base64.b64encode(ics_bytes).decode("ascii")
+        payload["ics_filename"] = f"DTC-{short_ref}.ics"
+
+    return Response(payload, status=status.HTTP_200_OK)
 
 
 @api_view(["GET"])
 def get_ticket_pdf(request, transaction_id):
     """
     GET /tickets/<transaction_id>/pdf/
-    Downloads single or multi-page A5 PDF for the transaction.
+    Internal & staff-only PDF download endpoint.
     """
-    txn, err_resp = authenticate_ticket_requester(request, transaction_id)
+    txn, err_resp = _authenticate_internal_or_staff_ticket_requester(request, transaction_id)
     if err_resp:
         return err_resp
 
@@ -207,9 +253,9 @@ def get_ticket_pdf(request, transaction_id):
 def get_ticket_ics(request, transaction_id):
     """
     GET /tickets/<transaction_id>/calendar.ics
-    Downloads iCalendar event file with UTC DTSTART.
+    Internal & staff-only iCalendar download endpoint.
     """
-    txn, err_resp = authenticate_ticket_requester(request, transaction_id)
+    txn, err_resp = _authenticate_internal_or_staff_ticket_requester(request, transaction_id)
     if err_resp:
         return err_resp
 

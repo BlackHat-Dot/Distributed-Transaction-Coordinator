@@ -169,8 +169,6 @@ const DOM = {
   qrActiveSeatCounter: document.getElementById("qr-active-seat-counter"),
   qrDotsContainer: document.getElementById("qr-dots-container"),
   eticketError: document.getElementById("eticket-error"),
-  btnDownloadPdf: document.getElementById("btn-download-pdf"),
-  btnDownloadIcs: document.getElementById("btn-download-ics"),
   ticketEmailStatus: document.getElementById("ticket-email-status"),
   compensationCard: document.getElementById("compensation-card"),
   compReason: document.getElementById("comp-reason"),
@@ -2813,22 +2811,11 @@ async function loadAndRenderTicket(txId) {
     DOM.eticketError.textContent = "";
   }
 
-  // Setup click actions for downloads
-  if (DOM.btnDownloadPdf) {
-    DOM.btnDownloadPdf.onclick = () => downloadTicketPdf(txId);
-  }
-  if (DOM.btnDownloadIcs) {
-    DOM.btnDownloadIcs.onclick = () => downloadTicketIcs(txId);
-  }
-
-  // Automatically dispatch official ticket email on successful booking
-  if (txId && !autoEmailedTxIds.has(txId)) {
-    autoEmailedTxIds.add(txId);
-    emailTicket(txId, { silent: true });
-  }
+  const shouldAutoDownload = Boolean(txId && !autoDownloadedTxIds.has(txId));
 
   try {
-    const res = await fetch(`${coordUrl}/tickets/${txId}/`, {
+    const query = shouldAutoDownload ? "?include_files=1" : "";
+    const res = await fetch(`${coordUrl}/tickets/${txId}/${query}`, {
       headers: {
         "Authorization": `Bearer ${token}`,
         "Content-Type": "application/json",
@@ -2896,6 +2883,20 @@ async function loadAndRenderTicket(txId) {
 
       updateTicketCarouselView(0, { animated: false });
     }
+
+    if (DOM.ticketEmailStatus) {
+      const recipient = data.user_email || (STATE.user && STATE.user.email) || "";
+      const recipientText = recipient ? ` to ${recipient}` : " to your registered email";
+      DOM.ticketEmailStatus.innerHTML = `<span>✉️ The e-ticket is sent${recipientText}</span>`;
+      DOM.ticketEmailStatus.style.color = "#10b981";
+      DOM.ticketEmailStatus.classList.remove("hidden");
+    }
+
+    if (shouldAutoDownload && data.pdf_base64 && data.ics_base64) {
+      autoDownloadedTxIds.add(txId);
+      triggerBase64Download(data.pdf_base64, data.pdf_filename || `DTC-Ticket-${txId.substring(0, 8)}.pdf`, "application/pdf");
+      triggerBase64Download(data.ics_base64, data.ics_filename || `DTC-${txId.substring(0, 8)}.ics`, "text/calendar;charset=utf-8");
+    }
   } catch (err) {
     console.error("Error fetching ticket data:", err);
     showTicketError("Network error loading ticket details.");
@@ -2910,93 +2911,26 @@ function showTicketError(msg) {
   }
 }
 
-async function downloadTicketPdf(txId) {
-  const token = localStorage.getItem("dtc_auth_token") || "";
-  const coordUrl = (CONFIG.coordinatorUrl || defaultCoord).replace(/\/$/, "");
-  const btn = DOM.btnDownloadPdf;
-  const origText = btn ? btn.innerHTML : "";
-  if (btn) {
-    btn.disabled = true;
-    btn.innerHTML = "<span>⏳ Downloading...</span>";
-  }
+const autoDownloadedTxIds = new Set();
 
+function triggerBase64Download(base64Data, filename, mimeType) {
   try {
-    const res = await fetch(`${coordUrl}/tickets/${txId}/pdf/`, {
-      headers: {
-        "Authorization": `Bearer ${token}`,
-      },
-    });
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      alert(err.error || `PDF download failed (HTTP ${res.status}).`);
-      return;
+    const binary = atob(base64Data);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
     }
-
-    const blob = await res.blob();
+    const blob = new Blob([bytes], { type: mimeType });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    const disposition = res.headers.get("Content-Disposition");
-    let filename = `DTC-Ticket-${txId.substring(0, 8)}.pdf`;
-    if (disposition && disposition.includes("filename=")) {
-      const match = disposition.match(/filename="?([^"]+)"?/);
-      if (match && match[1]) filename = match[1];
-    }
     a.download = filename;
     document.body.appendChild(a);
     a.click();
     a.remove();
     window.URL.revokeObjectURL(url);
-  } catch (e) {
-    alert("Network error while downloading PDF ticket.");
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.innerHTML = origText;
-    }
-  }
-}
-
-async function downloadTicketIcs(txId) {
-  const token = localStorage.getItem("dtc_auth_token") || "";
-  const coordUrl = (CONFIG.coordinatorUrl || defaultCoord).replace(/\/$/, "");
-  const btn = DOM.btnDownloadIcs;
-  const origText = btn ? btn.innerHTML : "";
-  if (btn) {
-    btn.disabled = true;
-    btn.innerHTML = "<span>⏳ Exporting...</span>";
-  }
-
-  try {
-    const res = await fetch(`${coordUrl}/tickets/${txId}/calendar.ics`, {
-      headers: {
-        "Authorization": `Bearer ${token}`,
-      },
-    });
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      alert(err.error || `Calendar export failed (HTTP ${res.status}).`);
-      return;
-    }
-
-    const blob = await res.blob();
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `DTC-${txId.substring(0, 8)}.ics`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.URL.revokeObjectURL(url);
-  } catch (e) {
-    alert("Network error exporting calendar event.");
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.innerHTML = origText;
-    }
+  } catch (err) {
+    console.error("Automatic download failed:", err);
   }
 }
 

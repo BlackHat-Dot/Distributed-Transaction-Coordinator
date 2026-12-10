@@ -37,7 +37,17 @@ else:
 " || true
 
 echo "[Inventory] Applying database migrations..."
-python manage.py migrate --noinput
+for attempt in 1 2 3 4 5; do
+  if python manage.py migrate --noinput; then
+    break
+  fi
+  if [ "$attempt" -eq 5 ]; then
+    echo "[Inventory] Database migrations failed after 5 attempts."
+    exit 1
+  fi
+  echo "[Inventory] Migrate attempt $attempt failed (DB waking up), retrying in 3s..."
+  sleep 3
+done
 
 echo "[Inventory] Ensuring seed event/seat catalog exists..."
 python manage.py shell -c "

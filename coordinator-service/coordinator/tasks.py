@@ -149,7 +149,7 @@ def send_ticket_email_task(self, transaction_id):
     from coordinator.middleware import set_correlation_id
     set_correlation_id(str(transaction_id))
     from coordinator.models import Transaction
-    from coordinator.ticket_generator import generate_tickets_pdf
+    from coordinator.ticket_generator import generate_tickets_pdf, generate_tickets_ics
     from coordinator.tickets import issue_tickets_for_transaction
     import resend
 
@@ -194,6 +194,7 @@ def send_ticket_email_task(self, transaction_id):
     resend.api_key = api_key
     try:
         pdf_bytes = generate_tickets_pdf(txn, tickets)
+        ics_bytes = generate_tickets_ics(txn, tickets)
         seat_labels = ", ".join(t.seat_label for t in tickets)
         event_name = tickets[0].event_name if tickets else ""
         params = {
@@ -201,7 +202,7 @@ def send_ticket_email_task(self, transaction_id):
             "to": [txn.user_email],
             "subject": f"Your Electronic Tickets: {event_name} (#{short_ref})",
             "html": f"""<p>Dear Customer,</p>
-<p>Thank you for booking with DTC. Attached is your official electronic ticket for <strong>{event_name}</strong>.</p>
+<p>Thank you for booking with DTC. Attached are your official electronic ticket PDF and calendar invite for <strong>{event_name}</strong>.</p>
 <p><strong>Seats:</strong> {seat_labels}<br>
 <strong>Booking Ref:</strong> #{short_ref}</p>
 <p>Please present the QR code on your ticket at the venue gate for admission.</p>
@@ -210,7 +211,11 @@ def send_ticket_email_task(self, transaction_id):
                 {
                     "filename": filename,
                     "content": list(pdf_bytes),
-                }
+                },
+                {
+                    "filename": f"DTC-{short_ref}.ics",
+                    "content": list(ics_bytes),
+                },
             ],
         }
         res = resend.Emails.send(params)
