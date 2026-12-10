@@ -832,5 +832,5 @@ def get_session_token(request):
     token = issue_signed_session_id()
     resp = Response({"session_id": token}, status=200)
     resp["X-Session-ID"] = token
-    resp.set_cookie("dtc_anon_sid", token, max_age=86400 * 30, httponly=True, samesite="Lax")
+    resp.set_cookie("dtc_anon_sid", token, max_age=1800, httponly=True, samesite="Lax")
     return resp

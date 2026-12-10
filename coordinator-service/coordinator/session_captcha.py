@@ -39,7 +39,7 @@ def get_verified_session_id(request):
 
     signer = TimestampSigner(salt=_SESSION_SIGNER_SALT)
     try:
-        verified_raw = signer.unsign(raw_token.strip(), max_age=86400 * 30)
+        verified_raw = signer.unsign(raw_token.strip(), max_age=1800)
     except (BadSignature, SignatureExpired):
         return None
 
