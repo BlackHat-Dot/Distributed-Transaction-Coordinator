@@ -53,10 +53,33 @@
   }
 
   window.dtcEnsureCaptchaCleared = function (sitekey, coordinatorBaseUrl) {
-    if (pendingPromise) return pendingPromise;
+    if (pendingPromise && document.getElementById("dtc-captcha-overlay")) {
+      return pendingPromise;
+    }
 
-    pendingPromise = new Promise(async (resolve) => {
-      const overlay = createModal();
+    pendingPromise = new Promise((rawResolve) => {
+      let settled = false;
+      let domObserver = null;
+      const resolve = (val) => {
+        if (settled) return;
+        settled = true;
+        if (domObserver) {
+          domObserver.disconnect();
+          domObserver = null;
+        }
+        rawResolve(val);
+      };
+      (async () => {
+        const overlay = createModal();
+        if (typeof MutationObserver !== "undefined" && document.body) {
+          domObserver = new MutationObserver(() => {
+            if (!document.body.contains(overlay)) {
+              pendingPromise = null;
+              resolve(false);
+            }
+          });
+          domObserver.observe(document.body, { childList: true });
+        }
       const box = document.getElementById("dtc-hcaptcha-box");
       const errEl = document.getElementById("dtc-captcha-error");
       overlay.style.display = "flex";
@@ -112,6 +135,7 @@
         pendingPromise = null;
         resolve(false);
       }
+      })();
     });
 
     return pendingPromise;
