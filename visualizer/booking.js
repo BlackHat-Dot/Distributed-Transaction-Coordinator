@@ -1385,6 +1385,12 @@ async function loadCatalog(isInitial = false) {
       return;
     }
 
+    if (eventsRes.status === 403 && eventsRes.data && eventsRes.data.code === "CAPTCHA_REQUIRED") {
+      if (DOM.healthText) DOM.healthText.textContent = "Inventory: Verification Required";
+      if (isInitial) finishEntryScreen();
+      return;
+    }
+
     if (!eventsRes.ok || !Array.isArray(eventsRes.data) || eventsRes.data.length === 0) {
       if (DOM.healthText) DOM.healthText.textContent = "Inventory: Offline";
       if (DOM.healthIndicator) {
