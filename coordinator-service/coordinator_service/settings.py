@@ -119,6 +119,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware', # added
     'coordinator.middleware.CorrelationIdMiddleware', # added
+    'coordinator.middleware.CaptchaClearanceMiddleware', # added
     'django.middleware.security.SecurityMiddleware', # standard
     'django.contrib.sessions.middleware.SessionMiddleware', # standard
     'django.middleware.common.CommonMiddleware', # standard
@@ -178,6 +179,7 @@ CORS_EXPOSE_HEADERS = [
     "x-page-offset",
     "x-correlation-id",
     "x-transaction-id",
+    "x-session-id",
     "content-type",
 ]
 # allows frontend to read these listed from response headers
@@ -333,6 +335,17 @@ if not PUBLIC_BASE_URL:
 
 GATE_API_KEY = os.getenv("GATE_API_KEY", "gate-secret-key-change-in-production")
 RESEND_API_KEY = os.getenv("RESEND_API_KEY", "")
+
+HCAPTCHA_SITEKEY = os.getenv("HCAPTCHA_SITEKEY") or (
+    "10000000-ffff-ffff-ffff-000000000001" if (DEBUG or IS_TESTING) else ""
+)
+HCAPTCHA_SECRET = os.getenv("HCAPTCHA_SECRET") or (
+    "0x0000000000000000000000000000000000000000" if (DEBUG or IS_TESTING) else ""
+)
+HCAPTCHA_CLEARANCE_TTL = int(os.getenv("HCAPTCHA_CLEARANCE_TTL", "1800"))
+REQUIRE_CAPTCHA_CLEARANCE = os.getenv(
+    "REQUIRE_CAPTCHA_CLEARANCE", "False" if IS_TESTING else "True"
+).lower() in ("true", "1", "t")
 
 
 

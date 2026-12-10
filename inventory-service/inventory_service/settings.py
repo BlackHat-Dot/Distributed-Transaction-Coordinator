@@ -84,6 +84,7 @@ MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'inventory.middleware.CorrelationIdMiddleware',
     'inventory.middleware.AnonymousSessionMiddleware',
+    'inventory.middleware.CaptchaClearanceMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -145,6 +146,13 @@ CORS_EXPOSE_HEADERS = [
 ]
 
 CORS_PREFLIGHT_MAX_AGE = 86400
+
+HCAPTCHA_SITEKEY = os.getenv("HCAPTCHA_SITEKEY") or (
+    "10000000-ffff-ffff-ffff-000000000001" if (DEBUG or IS_TESTING) else ""
+)
+REQUIRE_CAPTCHA_CLEARANCE = os.getenv(
+    "REQUIRE_CAPTCHA_CLEARANCE", "False" if IS_TESTING else "True"
+).lower() in ("true", "1", "t")
 # Cache CORS preflight (OPTIONS) requests in the browser for 24 hours to eliminate redundant network round-trips
 
 

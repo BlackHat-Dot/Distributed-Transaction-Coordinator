@@ -17,6 +17,8 @@ from coordinator.auth_views import (
     get_me,
     heartbeat,
     logout,
+    issue_session,
+    verify_captcha,
 )
 
 
@@ -38,6 +40,8 @@ urlpatterns = [
     path('auth/me/', get_me),
     path('auth/heartbeat/', heartbeat),
     path('auth/logout/', logout),
+    path('auth/session/', issue_session),
+    path('auth/captcha/verify/', verify_captcha),
     
     path("transactions/", transactions_endpoint),
     path("transactions/<uuid:transaction_id>/stream/", transaction_stream),
