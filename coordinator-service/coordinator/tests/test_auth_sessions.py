@@ -148,7 +148,7 @@ class AuthAndSessionTests(TestCase):
                 format="json",
             )
             self.assertEqual(resp.status_code, 429)
-            self.assertEqual(resp.data.get("code"), "IP_EMAIL_BLOCKED")
+            self.assertEqual(resp.data.get("code"), "SESSION_EMAIL_BLOCKED")
 
             # Subsequent attempt blocked before evaluating OTP
             resp = self.client.post(
@@ -157,7 +157,7 @@ class AuthAndSessionTests(TestCase):
                 format="json",
             )
             self.assertEqual(resp.status_code, 429)
-            self.assertEqual(resp.data.get("code"), "IP_EMAIL_BLOCKED")
+            self.assertEqual(resp.data.get("code"), "SESSION_EMAIL_BLOCKED")
 
     def test_verify_otp_blocked_when_active_session_already_present(self):
         """Concurrent verify_otp attempts reject with 409 CONCURRENT_LOGIN_BLOCKED."""
@@ -403,6 +403,86 @@ class CoordinatorThrottlingTests(SimpleTestCase):
                 resp.data.get("detail"),
                 "Currently your request cannot be processed, developers are notified and they resolve this issue.",
             )
+
+    def test_anonymous_session_captcha_clearance_and_rotation(self):
+        """Anonymous requests get signed session + 403 CAPTCHA_REQUIRED until hCaptcha is verified."""
+        from django.test import override_settings
+        from coordinator.auth_views import _create_jwt
+        from coordinator.session_captcha import issue_signed_session_id
+
+        cache.clear()
+        client = APIClient()
+
+        with override_settings(REQUIRE_CAPTCHA_CLEARANCE=True, HCAPTCHA_SITEKEY="test-sitekey"):
+            # 1. Anonymous request without session receives signed X-Session-ID and 403 CAPTCHA_REQUIRED
+            r1 = client.post("/auth/send-otp/", {"email": "shopper@gmail.com"}, format="json")
+            self.assertEqual(r1.status_code, 403)
+            self.assertEqual(r1.json().get("code"), "CAPTCHA_REQUIRED")
+            self.assertEqual(r1.json().get("sitekey"), "test-sitekey")
+            sid_header = r1.headers.get("X-Session-ID")
+            self.assertTrue(sid_header and ":" in sid_header)
+
+            # 2. Verify captcha with invalid session fails 403
+            r_bad = client.post(
+                "/auth/captcha/verify/",
+                {"token": "tok"},
+                format="json",
+                HTTP_X_SESSION_ID="forged:bad",
+            )
+            self.assertEqual(r_bad.status_code, 403)
+
+            # 3. Verify captcha with valid session + mocked hCaptcha siteverify grants clearance
+            with patch("coordinator.session_captcha.verify_hcaptcha_token", return_value=(True, None)), \
+                 patch("coordinator.auth_views._get_redis_client", return_value=None):
+                r_ok = client.post(
+                    "/auth/captcha/verify/",
+                    {"token": "valid-hcaptcha-token"},
+                    format="json",
+                    HTTP_X_SESSION_ID=sid_header,
+                )
+                self.assertEqual(r_ok.status_code, 200)
+                self.assertTrue(r_ok.data.get("success"))
+                self.assertEqual(r_ok.data.get("expires_in_seconds"), 1800)
+
+            # 4. Cleared session passes CaptchaClearanceMiddleware
+            with patch("coordinator.auth_views._get_redis_client", return_value=None):
+                r_cleared = client.post(
+                    "/auth/send-otp/",
+                    {"email": "shopper@gmail.com"},
+                    format="json",
+                    HTTP_X_SESSION_ID=sid_header,
+                )
+                self.assertEqual(r_cleared.status_code, 200)
+
+            # 5. Rotated session has no clearance and hits 403 CAPTCHA_REQUIRED again
+            rotated_sid = issue_signed_session_id()
+            r_rot = client.post(
+                "/auth/send-otp/",
+                {"email": "shopper@gmail.com"},
+                format="json",
+                HTTP_X_SESSION_ID=rotated_sid,
+            )
+            self.assertEqual(r_rot.status_code, 403)
+            self.assertEqual(r_rot.json().get("code"), "CAPTCHA_REQUIRED")
+
+            # 6. Authenticated JWT bypasses captcha gate
+            jwt_token = _create_jwt("usr_123", "shopper@gmail.com")
+            r_jwt = client.get(
+                "/auth/me/",
+                HTTP_AUTHORIZATION=f"Bearer {jwt_token}",
+            )
+            self.assertEqual(r_jwt.status_code, 200)
+
+    def test_throttle_uses_session_and_jwt_never_ip(self):
+        """SafeRateThrottle identifies callers by jwt or signed session, never IP."""
+        from coordinator.session_captcha import issue_signed_session_id
+
+        throttle = TransactionReadRateThrottle()
+        signed_sid = issue_signed_session_id("abc123")
+        req_anon = self.rf.get("/test/", HTTP_X_SESSION_ID=signed_sid, REMOTE_ADDR="203.0.113.9")
+        ident = throttle.get_ident(req_anon)
+        self.assertEqual(ident, "sess_abc123")
+        self.assertNotIn("203.0.113.9", ident)
 
 
 
