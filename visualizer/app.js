@@ -3075,6 +3075,12 @@ async function handleMainSendOtp() {
         message: (res.data && res.data.error) || "Too many OTP requests. Please try again later.",
         type: "danger",
       });
+    } else if (res.status === 403 && res.data && res.data.code === "CAPTCHA_REQUIRED") {
+      showToast({
+        title: "Verification Required",
+        message: "Please refresh the page and solve the hCaptcha challenge to continue.",
+        type: "warning",
+      });
     } else {
       showToast({
         title: "Failed to Send OTP",
