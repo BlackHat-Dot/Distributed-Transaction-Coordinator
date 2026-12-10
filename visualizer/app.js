@@ -336,55 +336,74 @@ const DOM = {
 };
 
 
-const activeAppToasts = new Map();
+let activeAppToast = null;
 
-function showToast({ icon = "", title, message, type = "normal", duration = 4500 }) {
-  if (!DOM.toastContainer) return;
+function _dismissActiveAppToast(direction = 1) {
+  if (!activeAppToast || activeAppToast.closing) return;
+  const target = activeAppToast;
+  target.closing = true;
+  clearTimeout(target.timeoutId);
 
-  const toastKey = `${type}::${title}`;
+  const el = target.element;
+  el.style.transition = "transform 0.2s ease, opacity 0.2s ease";
+  el.style.transform = `translateX(${direction * 120}px)`;
+  el.style.opacity = "0";
 
-  if (activeAppToasts.has(toastKey)) {
-    const existing = activeAppToasts.get(toastKey);
-    if (existing && existing.element && existing.element.parentNode) {
-      existing.count += 1;
-
-      if (existing.descEl) {
-        existing.descEl.textContent = message;
-      }
-
-      if (!existing.countBadge) {
-        const badge = document.createElement("span");
-        badge.className = "toast-count-badge";
-        badge.textContent = `x${existing.count}`;
-        existing.titleEl.appendChild(badge);
-        existing.countBadge = badge;
-      } else {
-        existing.countBadge.textContent = `x${existing.count}`;
-        existing.countBadge.style.animation = "none";
-        void existing.countBadge.offsetWidth;
-        existing.countBadge.style.animation = "toast-badge-pop 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275)";
-      }
-
-      existing.element.style.animation = "none";
-      void existing.element.offsetWidth;
-      existing.element.style.animation = "toast-bump 0.2s cubic-bezier(0.16, 1, 0.3, 1)";
-
-      clearTimeout(existing.timeoutId);
-      existing.timeoutId = setTimeout(() => {
-        existing.element.style.opacity = "0";
-        existing.element.style.transform = "translateX(50px)";
-        existing.element.style.transition = "all 0.3s ease";
-        setTimeout(() => {
-          if (existing.element.parentNode === DOM.toastContainer) {
-            DOM.toastContainer.removeChild(existing.element);
-          }
-          activeAppToasts.delete(toastKey);
-        }, 300);
-      }, duration);
-
-      return;
+  setTimeout(() => {
+    if (el.parentNode === DOM.toastContainer) {
+      DOM.toastContainer.removeChild(el);
     }
-  }
+    if (activeAppToast === target) {
+      activeAppToast = null;
+    }
+  }, 200);
+}
+
+function _attachSwipeToClose(toastEl, onDismiss) {
+  let startX = 0;
+  let currentDx = 0;
+  let dragging = false;
+
+  toastEl.style.touchAction = "pan-y";
+  toastEl.style.userSelect = "none";
+  toastEl.style.cursor = "grab";
+
+  toastEl.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    dragging = true;
+    startX = e.clientX;
+    currentDx = 0;
+    toastEl.style.transition = "none";
+    toastEl.style.cursor = "grabbing";
+    try { toastEl.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+
+  toastEl.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    currentDx = e.clientX - startX;
+    toastEl.style.transform = `translateX(${currentDx}px)`;
+    toastEl.style.opacity = String(Math.max(0.15, 1 - Math.abs(currentDx) / 160));
+  });
+
+  const endDrag = () => {
+    if (!dragging) return;
+    dragging = false;
+    toastEl.style.cursor = "grab";
+    if (Math.abs(currentDx) > 50) {
+      onDismiss(currentDx >= 0 ? 1 : -1);
+    } else {
+      toastEl.style.transition = "transform 0.2s ease, opacity 0.2s ease";
+      toastEl.style.transform = "translateX(0)";
+      toastEl.style.opacity = "1";
+    }
+  };
+
+  toastEl.addEventListener("pointerup", endDrag);
+  toastEl.addEventListener("pointercancel", endDrag);
+}
+
+function _renderNextAppToast({ icon, title, message, type, count = 1 }) {
+  if (!DOM.toastContainer) return;
 
   const toast = document.createElement("div");
   toast.className = `toast toast-${type}`;
@@ -400,29 +419,58 @@ function showToast({ icon = "", title, message, type = "normal", duration = 4500
 
   const titleEl = toast.querySelector(".toast-title");
   const descEl = toast.querySelector(".toast-desc");
+  let countBadge = null;
+  if (count > 1) {
+    countBadge = document.createElement("span");
+    countBadge.className = "toast-count-badge";
+    countBadge.textContent = `x${count}`;
+    titleEl.appendChild(countBadge);
+  }
 
-  const entry = {
+  activeAppToast = {
+    key: `${type}::${title}`,
     element: toast,
-    count: 1,
-    countBadge: null,
-    titleEl: titleEl,
-    descEl: descEl,
-    timeoutId: null
+    count,
+    countBadge,
+    titleEl,
+    descEl,
+    closing: false,
+    timeoutId: setTimeout(() => _dismissActiveAppToast(1), 5000),
   };
 
-  activeAppToasts.set(toastKey, entry);
+  _attachSwipeToClose(toast, _dismissActiveAppToast);
+}
 
-  entry.timeoutId = setTimeout(() => {
-    toast.style.opacity = "0";
-    toast.style.transform = "translateX(50px)";
-    toast.style.transition = "all 0.3s ease";
-    setTimeout(() => {
-      if (toast.parentNode === DOM.toastContainer) {
-        DOM.toastContainer.removeChild(toast);
-      }
-      activeAppToasts.delete(toastKey);
-    }, 300);
-  }, duration);
+function showToast({ icon = "", title, message, type = "normal" }) {
+  if (!DOM.toastContainer) return;
+  const toastKey = `${type}::${title}`;
+
+  if (activeAppToast && !activeAppToast.closing && activeAppToast.key === toastKey) {
+    activeAppToast.count += 1;
+    if (activeAppToast.descEl) activeAppToast.descEl.textContent = message;
+    if (!activeAppToast.countBadge) {
+      const badge = document.createElement("span");
+      badge.className = "toast-count-badge";
+      badge.textContent = `x${activeAppToast.count}`;
+      activeAppToast.titleEl.appendChild(badge);
+      activeAppToast.countBadge = badge;
+    } else {
+      activeAppToast.countBadge.textContent = `x${activeAppToast.count}`;
+    }
+    clearTimeout(activeAppToast.timeoutId);
+    activeAppToast.timeoutId = setTimeout(() => _dismissActiveAppToast(1), 5000);
+    return;
+  }
+
+  if (activeAppToast) {
+    clearTimeout(activeAppToast.timeoutId);
+    if (activeAppToast.element && activeAppToast.element.parentNode === DOM.toastContainer) {
+      DOM.toastContainer.removeChild(activeAppToast.element);
+    }
+    activeAppToast = null;
+  }
+
+  _renderNextAppToast({ key: toastKey, icon, title, message, type, count: 1 });
 }
 
 

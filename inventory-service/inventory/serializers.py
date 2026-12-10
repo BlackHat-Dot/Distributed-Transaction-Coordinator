@@ -181,7 +181,7 @@ class EventSerializer(serializers.ModelSerializer):
     """
     class Meta:
         model = Event
-        fields = ["id", "name", "venue", "starts_at", "created_at", "seats"]
+        fields = ["id", "name", "venue", "starts_at", "seats"]
 
 
 # Not currently in use
