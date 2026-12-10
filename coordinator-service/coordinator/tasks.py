@@ -184,10 +184,14 @@ def send_ticket_email_task(self, transaction_id):
         )
         return "simulated"
 
+    default_from = getattr(settings, "DEFAULT_FROM_EMAIL", None)
+    if default_from == "webmaster@localhost":
+        default_from = None
+
     from_email = (
         getattr(settings, "RESEND_FROM_EMAIL", None)
-        or getattr(settings, "DEFAULT_FROM_EMAIL", None)
         or os.getenv("RESEND_FROM_EMAIL")
+        or default_from
         or "DTC Tickets <tickets@resend.dev>"
     )
 

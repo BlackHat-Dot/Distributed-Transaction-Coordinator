@@ -335,6 +335,10 @@ if not PUBLIC_BASE_URL:
 
 GATE_API_KEY = os.getenv("GATE_API_KEY", "gate-secret-key-change-in-production")
 RESEND_API_KEY = os.getenv("RESEND_API_KEY", "")
+RESEND_FROM_EMAIL = os.getenv("RESEND_FROM_EMAIL", "")
+DEFAULT_FROM_EMAIL = os.getenv(
+    "DEFAULT_FROM_EMAIL", RESEND_FROM_EMAIL or "DTC Security <otp@relaydtc.online>"
+)
 
 HCAPTCHA_SITEKEY = os.getenv("HCAPTCHA_SITEKEY") or (
     "10000000-ffff-ffff-ffff-000000000001" if (DEBUG or IS_TESTING) else ""
