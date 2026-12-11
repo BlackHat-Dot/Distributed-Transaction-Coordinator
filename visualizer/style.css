@@ -3233,3 +3233,20 @@ button, input, select, textarea {
     animation: none;
   }
 }
+
+@media (max-width: 768px), (pointer: coarse) {
+  .monkey-branch-strip {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+  }
+  .top-header,
+  .modal-backdrop,
+  .modal-content,
+  .scenario-card,
+  .kpi-card,
+  .toast-container > * {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
