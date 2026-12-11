@@ -559,7 +559,12 @@
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, revealCanvas);
 
-    // Mask layer matching once.mp4 3D text geometry (crisp vector SVG with full stop)
+    var isLowPowerDevice = (
+      (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
+      (navigator.deviceMemory && navigator.deviceMemory <= 4)
+    );
+
+    // Mask layer matching once.mp4 3D text geometry (crisp vector SVG, lighter PNG on low-power devices)
     var maskImg = new Image();
     var maskReady = false;
     maskImg.onload = function () {
@@ -571,7 +576,7 @@
         maskImg.src = "once_mask.png";
       }
     };
-    maskImg.src = "once_mask.svg";
+    maskImg.src = isLowPowerDevice ? "once_mask.png" : "once_mask.svg";
     if (maskImg.complete && maskImg.naturalWidth) {
       maskReady = true;
     }
@@ -583,7 +588,7 @@
       var r = fx.getBoundingClientRect();
       W = Math.max(10, Math.round(r.width));
       H = Math.max(10, Math.round(r.height));
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = isLowPowerDevice ? 1 : Math.min(window.devicePixelRatio || 1, 2);
 
       cv.width = Math.round(W * dpr);
       cv.height = Math.round(H * dpr);

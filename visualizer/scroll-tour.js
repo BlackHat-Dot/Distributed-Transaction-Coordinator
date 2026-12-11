@@ -23,7 +23,7 @@
       text: "An append-only event log: every transition is recorded with its actor and payload." }
   ];
   /* Timeline in "units" of scroll (1 unit = UNIT x viewport height). Everything below is a pure function of scroll. */
-  var UNIT = .6, INTRO = 6.2, PER = .6, N = STEPS.length;
+  var UNIT = 1.6, INTRO = 6.2, PER = .6, N = STEPS.length;
   var OUTRO_START = INTRO + PER * N, OUTRO_DUR = 2.4, TOTAL = OUTRO_START + OUTRO_DUR;
   window.ST_TIMELINE = { UNIT: UNIT, OUTRO_START: OUTRO_START, TOTAL: TOTAL };   /* read by finale.js so the closing phrase is born the moment the room empties */
 
@@ -436,7 +436,7 @@
     var dt = lastT ? Math.min(.05, (now - lastT) / 1000) : .016; lastT = now;
     var d = st - sd;
     /* time-based exponential chase: same glide at 60, 120 or 144 Hz */
-    sd = reduce || Math.abs(d) < .0005 ? st : sd + d * (1 - Math.exp(-dt * 7));
+    sd = reduce || Math.abs(d) < .0005 ? st : sd + d * (1 - Math.exp(-dt * 3.2));
     render(sd);
     if (sd !== st) raf = requestAnimationFrame(tick); else lastT = 0;
   }
