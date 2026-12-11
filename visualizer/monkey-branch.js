@@ -1476,7 +1476,19 @@
   // =========================================================================
   let last = performance.now();
   let lastHealthCheck = 0;
+  let monkeyVisible = true;
+  let monkeyLoopId = null;
+
+  function scheduleMonkeyLoop() {
+    if (monkeyLoopId || document.hidden || !monkeyVisible) return;
+    last = performance.now();
+    monkeyLoopId = requestAnimationFrame(loop);
+  }
+
   function loop(now) {
+    monkeyLoopId = null;
+    if (document.hidden || !monkeyVisible) return;
+
     const dt = Math.min(0.06, (now - last) / 1000);
     last = now;
     time += dt;
@@ -1500,7 +1512,7 @@
       updSparkles(dt);
     }
 
-    requestAnimationFrame(loop);
+    monkeyLoopId = requestAnimationFrame(loop);
   }
 
   // =========================================================================
@@ -1583,7 +1595,17 @@
         }).observe(wrap);
       }
 
-      requestAnimationFrame((t) => {
+      if ("IntersectionObserver" in window && stripEl) {
+        new IntersectionObserver((entries) => {
+          monkeyVisible = entries[0].isIntersecting;
+          if (monkeyVisible) scheduleMonkeyLoop();
+        }, { threshold: 0 }).observe(stripEl);
+      }
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) scheduleMonkeyLoop();
+      });
+
+      monkeyLoopId = requestAnimationFrame((t) => {
         last = t;
         loop(t);
         idle(tok);

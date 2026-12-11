@@ -1877,6 +1877,27 @@ body {
   }
 }
 
+@media (max-width: 560px) {
+  .seats-list {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+  .seat-tile {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  .booking-header,
+  .modal-backdrop,
+  .modal-content,
+  .summary-panel,
+  .toast-container > * {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
 
 
 
