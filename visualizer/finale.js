@@ -105,9 +105,6 @@
     var footer = document.querySelector(".site-footer");
     if (!footer || footer.querySelector(".fx")) return;
 
-    var MEDIA = window.FINALE_MEDIA || footer.getAttribute("data-media") || "once.mp4";
-    if (typeof MEDIA === "string") MEDIA = MEDIA ? MEDIA.split(",")[0].trim() : "";
-
     var fx = document.createElement("div");
     fx.className = "fx";
     fx.id = "fx-finale";
