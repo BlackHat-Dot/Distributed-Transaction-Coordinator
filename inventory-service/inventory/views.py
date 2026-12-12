@@ -31,6 +31,7 @@ from .services import (
     _validate_uuid,
 )
 from .throttling import (
+    HealthCheckRateThrottle,
     SeatListRateThrottle,
     ReserveRateThrottle,
     ReserveAnonRateThrottle,
@@ -51,6 +52,7 @@ def _ensure_aware(dt):
 
 # Lightweight liveness probe endpoint used by container orchestrators to verify service uptime
 @api_view(["GET"])
+@throttle_classes([HealthCheckRateThrottle])
 def health_check(request):
     return Response({"status": "healthy", "service": "inventory"})
 
