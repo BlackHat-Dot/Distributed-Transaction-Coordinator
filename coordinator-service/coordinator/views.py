@@ -27,6 +27,7 @@ from coordinator.auth_views import (
 )
 from coordinator.throttling import (
     BookingRateThrottle,
+    HealthCheckRateThrottle,
     IsBookingAuthenticated,
     RecoveryStatusRateThrottle,
     TransactionReadRateThrottle,
@@ -122,6 +123,7 @@ def _release_inventory(tx_id, reason=""):
 
 # verified
 @api_view(["GET"])
+@throttle_classes([HealthCheckRateThrottle])
 def health_check(request):
     """Liveness probe returning healthy service status."""
     return Response({"status": "healthy", "service": "coordinator"})
