@@ -19,3 +19,11 @@ pr.cmd
 pr.sh
 pr
 .vscode/
+
+# Hidden local folders
+audit/
+docs/
+.github/
+.pytest_cache/
+.ruff_cache/
+python_packages/
