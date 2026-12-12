@@ -1377,23 +1377,20 @@ function initEventListeners() {
    CATALOG LOADING & INITIAL RENDER
    ========================================================================== */
 
-const BOOKING_WAKE_DELAY_MS = 50000;
-const BOOKING_OFFLINE_POLL_MS = 60000;
-const BOOKING_MAX_WAKE_ATTEMPTS = 2;
+const BOOKING_POLL_INTERVAL_MS = 60000;
 const BOOKING_WAKE_STORAGE_KEY = "dtc_booking_wake_v1";
 
 function loadBookingWakeState() {
   try {
     const raw = sessionStorage.getItem(BOOKING_WAKE_STORAGE_KEY);
-    if (!raw) return { attempts: 0, nextCheckAt: 0, exhausted: false };
+    if (!raw) return { failCount: 0, nextCheckAt: 0 };
     const p = JSON.parse(raw);
     return {
-      attempts: Number(p.attempts) || 0,
+      failCount: Number(p.failCount) || 0,
       nextCheckAt: Number(p.nextCheckAt) || 0,
-      exhausted: Boolean(p.exhausted),
     };
   } catch (e) {
-    return { attempts: 0, nextCheckAt: 0, exhausted: false };
+    return { failCount: 0, nextCheckAt: 0 };
   }
 }
 
@@ -1421,17 +1418,17 @@ function scheduleBookingRetry(delayMs) {
 async function loadCatalog(isInitial = false) {
   const now = Date.now();
   if (isInitial && bookingWakeState.nextCheckAt && bookingWakeState.nextCheckAt > now) {
-    if (bookingWakeState.exhausted) {
-      if (DOM.healthText) DOM.healthText.textContent = "Inventory: Offline";
-      if (DOM.healthIndicator) {
-        const ind = DOM.healthIndicator.querySelector(".status-indicator");
-        if (ind) ind.style.background = "#ef4444";
-      }
-    } else if (bookingWakeState.attempts > 0) {
+    if (bookingWakeState.failCount === 1) {
       if (DOM.healthText) DOM.healthText.textContent = "Inventory: Waking Up";
       if (DOM.healthIndicator) {
         const ind = DOM.healthIndicator.querySelector(".status-indicator");
         if (ind) ind.style.background = "#f59e0b";
+      }
+    } else if (bookingWakeState.failCount >= 2) {
+      if (DOM.healthText) DOM.healthText.textContent = "Inventory: Offline";
+      if (DOM.healthIndicator) {
+        const ind = DOM.healthIndicator.querySelector(".status-indicator");
+        if (ind) ind.style.background = "#ef4444";
       }
     }
     finishEntryScreen();
@@ -1459,12 +1456,13 @@ async function loadCatalog(isInitial = false) {
     }
 
     if (!eventsRes.ok || !Array.isArray(eventsRes.data) || eventsRes.data.length === 0) {
+      bookingWakeState.failCount += 1;
+      bookingWakeState.nextCheckAt = Date.now() + BOOKING_POLL_INTERVAL_MS;
+      saveBookingWakeState();
+
       const canWake = !eventsRes.status || eventsRes.status >= 502;
 
-      if (canWake && bookingWakeState.attempts < BOOKING_MAX_WAKE_ATTEMPTS) {
-        bookingWakeState.attempts += 1;
-        bookingWakeState.nextCheckAt = Date.now() + BOOKING_WAKE_DELAY_MS;
-        saveBookingWakeState();
+      if (canWake && bookingWakeState.failCount === 1) {
         if (DOM.healthText) DOM.healthText.textContent = "Inventory: Waking Up";
         if (DOM.healthIndicator) {
           const ind = DOM.healthIndicator.querySelector(".status-indicator");
@@ -1474,36 +1472,27 @@ async function loadCatalog(isInitial = false) {
           bookingColdStartNotified = true;
           showToast({
             title: "Service Waking Up",
-            message: "Inventory service takes ~50s to wake from idle. Waiting before the next check.",
+            message: "Inventory service takes ~50s to wake from idle. Rechecking in 1 minute.",
             type: "info",
           });
         }
-        if (isInitial) finishEntryScreen();
-        scheduleBookingRetry(BOOKING_WAKE_DELAY_MS);
-        return;
-      }
-
-      if (canWake && bookingWakeState.attempts >= BOOKING_MAX_WAKE_ATTEMPTS) {
-        bookingWakeState.exhausted = true;
-      }
-      bookingWakeState.nextCheckAt = Date.now() + BOOKING_OFFLINE_POLL_MS;
-      saveBookingWakeState();
-
-      if (DOM.healthText) DOM.healthText.textContent = "Inventory: Offline";
-      if (DOM.healthIndicator) {
-        const ind = DOM.healthIndicator.querySelector(".status-indicator");
-        if (ind) ind.style.background = "#ef4444";
-      }
-      if (canWake && bookingWakeState.exhausted && !bookingUnreachableNotified && typeof showToast === "function") {
-        bookingUnreachableNotified = true;
-        showToast({
-          title: "Live Service Unreachable",
-          message: "The live Inventory service isn't responding right now. Please try again later, or use Demo Mode on the main console to explore with simulated data.",
-          type: "warning",
-        });
+      } else {
+        if (DOM.healthText) DOM.healthText.textContent = "Inventory: Offline";
+        if (DOM.healthIndicator) {
+          const ind = DOM.healthIndicator.querySelector(".status-indicator");
+          if (ind) ind.style.background = "#ef4444";
+        }
+        if (canWake && bookingWakeState.failCount >= 2 && !bookingUnreachableNotified && typeof showToast === "function") {
+          bookingUnreachableNotified = true;
+          showToast({
+            title: "Live Service Unreachable",
+            message: "The live Inventory service isn't responding right now. Please try again later, or use Demo Mode on the main console to explore with simulated data.",
+            type: "warning",
+          });
+        }
       }
       if (isInitial) finishEntryScreen();
-      scheduleBookingRetry(BOOKING_OFFLINE_POLL_MS);
+      scheduleBookingRetry(BOOKING_POLL_INTERVAL_MS);
       return;
     }
 
@@ -1511,7 +1500,7 @@ async function loadCatalog(isInitial = false) {
       clearTimeout(inventoryWakeTimer);
       inventoryWakeTimer = null;
     }
-    bookingWakeState = { attempts: 0, nextCheckAt: 0, exhausted: false };
+    bookingWakeState = { failCount: 0, nextCheckAt: 0 };
     saveBookingWakeState();
     if (DOM.healthText) DOM.healthText.textContent = "Inventory: Online";
     if (DOM.healthIndicator) {
