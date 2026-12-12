@@ -150,6 +150,21 @@ class RecoveryStatusRateThrottle(SafeRateThrottle):
         }
 
 
+class HealthCheckRateThrottle(SafeRateThrottle):
+    """Enforces the frontend's 30s periodic health check rule (2/min) for browser callers."""
+    scope = "coordinator_health"
+    rate = "2/min"
+
+    def get_cache_key(self, request, view):
+        from django.conf import settings
+        if getattr(settings, "IS_TESTING", False):
+            return None
+        ident = self.get_ident(request)
+        if ident == "anon" and not (request.META.get("HTTP_ORIGIN") or request.META.get("HTTP_REFERER")):
+            return None
+        return self.cache_format % {"scope": self.scope, "ident": ident}
+
+
 def coordinator_exception_handler(exc, context):
     response = exception_handler(exc, context)
     if response is None:

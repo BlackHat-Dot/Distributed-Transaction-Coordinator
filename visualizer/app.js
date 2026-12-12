@@ -632,48 +632,212 @@ function extractDetailedErrorMessage(res, defaultMsg = "Operation failed") {
     if (res.data.detail) return `${res.data.detail}`;
   }
   if (res.error) {
-    if (
-      IS_REMOTE_BACKEND &&
-      (Date.now() - APP_BOOT_TIME < COLD_START_WINDOW_MS) &&
-      (!HAS_SEEN_ONLINE.coord || !HAS_SEEN_ONLINE.inv || !HAS_SEEN_ONLINE.pay)
-    ) {
-      return "Backend services are starting up (~30–50s on cold boot). Please retry in a moment.";
+    const anyWarming = Object.values(WAKE_STATE).some((ws) => ws.timerId !== null);
+    if (anyWarming) {
+      return "Services are still waking up (~50s). Please wait a moment and retry.";
     }
     return `Network Error: ${res.error}`;
   }
   return defaultMsg;
 }
 
-const COLD_START_WINDOW_MS = 65000;
-const APP_BOOT_TIME = Date.now();
-const IS_REMOTE_BACKEND = !/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(CONFIG.coordinatorUrl || "");
+const ONLINE_POLL_INTERVAL_MS = 30000;
+const WAKE_DELAY_MS = 50000;
+const OFFLINE_POLL_INTERVAL_MS = 60000;
+const MAX_WAKE_ATTEMPTS = 2;
+const WAKE_STORAGE_KEY = "dtc_wake_state_v1";
 const HAS_SEEN_ONLINE = { coord: false, inv: false, pay: false };
-let coldStartNotified = false;
 
-async function checkServiceHealth() {
+function loadWakeState() {
+  const fresh = () => ({
+    coord: { attempts: 0, nextCheckAt: 0, timerId: null, exhausted: false, lastOnline: null, lastLatency: null },
+    inv: { attempts: 0, nextCheckAt: 0, timerId: null, exhausted: false, lastOnline: null, lastLatency: null },
+    pay: { attempts: 0, nextCheckAt: 0, timerId: null, exhausted: false, lastOnline: null, lastLatency: null },
+  });
+  try {
+    const raw = sessionStorage.getItem(WAKE_STORAGE_KEY);
+    if (!raw) return fresh();
+    const parsed = JSON.parse(raw);
+    const out = fresh();
+    ["coord", "inv", "pay"].forEach((k) => {
+      if (parsed[k]) {
+        out[k].attempts = Number(parsed[k].attempts) || 0;
+        out[k].nextCheckAt = Number(parsed[k].nextCheckAt) || 0;
+        out[k].exhausted = Boolean(parsed[k].exhausted);
+        out[k].lastOnline = parsed[k].lastOnline === undefined ? null : parsed[k].lastOnline;
+        out[k].lastLatency = parsed[k].lastLatency === undefined ? null : parsed[k].lastLatency;
+      }
+    });
+    return out;
+  } catch (e) {
+    return fresh();
+  }
+}
+
+function saveWakeState() {
+  try {
+    const data = {};
+    ["coord", "inv", "pay"].forEach((k) => {
+      const ws = WAKE_STATE[k];
+      data[k] = {
+        attempts: ws.attempts,
+        nextCheckAt: ws.nextCheckAt,
+        exhausted: ws.exhausted,
+        lastOnline: ws.lastOnline,
+        lastLatency: ws.lastLatency,
+      };
+    });
+    sessionStorage.setItem(WAKE_STORAGE_KEY, JSON.stringify(data));
+  } catch (e) {}
+}
+
+const WAKE_STATE = loadWakeState();
+let coldStartNotified = false;
+let unreachableNotified = false;
+
+function resetWakeState() {
+  Object.keys(WAKE_STATE).forEach((k) => {
+    if (WAKE_STATE[k].timerId) clearTimeout(WAKE_STATE[k].timerId);
+    WAKE_STATE[k] = { attempts: 0, nextCheckAt: 0, timerId: null, exhausted: false, lastOnline: null, lastLatency: null };
+  });
+  coldStartNotified = false;
+  unreachableNotified = false;
+  saveWakeState();
+}
+
+const NODE_ENDPOINTS = {
+  coord: () => `${CONFIG.coordinatorUrl}/health/`,
+  inv: () => `${CONFIG.inventoryUrl}/health/`,
+  pay: () => `${CONFIG.paymentUrl}/health/`,
+};
+
+function scheduleNodeHealthTimer(nodeKey, delayMs) {
+  const ws = WAKE_STATE[nodeKey];
+  if (ws.timerId) return;
+  ws.timerId = setTimeout(() => {
+    ws.timerId = null;
+    ws.nextCheckAt = 0;
+    saveWakeState();
+    checkSingleNodeHealth(nodeKey);
+  }, Math.max(0, delayMs));
+}
+
+async function checkSingleNodeHealth(nodeKey) {
+  if (STATE.isSimulatedMode || STATE.health[nodeKey].crashed) return;
+  try {
+    const res = await fetchWithTimeout(NODE_ENDPOINTS[nodeKey](), { skipAuth: true }, 3500);
+    if (res.status === 429) {
+      const ws = WAKE_STATE[nodeKey];
+      ws.nextCheckAt = Date.now() + ONLINE_POLL_INTERVAL_MS;
+      saveWakeState();
+      updateHealthUI(nodeKey, ws.lastOnline !== false, ws.lastLatency || 2, ws.lastOnline === false ? "offline" : "online");
+      scheduleNodeHealthTimer(nodeKey, ONLINE_POLL_INTERVAL_MS);
+      return;
+    }
+    handleHealthResult(nodeKey, res.ok || res.status === 200, res.latency, res.status);
+  } catch (e) {
+    handleHealthResult(nodeKey, false, null, 0);
+  }
+}
+
+function handleHealthResult(nodeKey, isOnline, latency, statusCode) {
+  const ws = WAKE_STATE[nodeKey];
+  if (isOnline && !STATE.health[nodeKey].crashed) {
+    if (ws.timerId) clearTimeout(ws.timerId);
+    ws.attempts = 0;
+    ws.exhausted = false;
+    ws.lastOnline = true;
+    ws.lastLatency = latency || 2;
+    ws.nextCheckAt = Date.now() + ONLINE_POLL_INTERVAL_MS;
+    ws.timerId = null;
+    saveWakeState();
+    HAS_SEEN_ONLINE[nodeKey] = true;
+    updateHealthUI(nodeKey, true, latency);
+    scheduleNodeHealthTimer(nodeKey, ONLINE_POLL_INTERVAL_MS);
+    return;
+  }
+
+  const canWake = (
+    !STATE.health[nodeKey].crashed &&
+    (!statusCode || statusCode >= 502)
+  );
+
+  if (canWake && ws.attempts < MAX_WAKE_ATTEMPTS) {
+    ws.attempts += 1;
+    ws.lastOnline = false;
+    ws.lastLatency = null;
+    ws.nextCheckAt = Date.now() + WAKE_DELAY_MS;
+    saveWakeState();
+    updateHealthUI(nodeKey, false, null, "warming");
+    if (!coldStartNotified && typeof showToast === "function") {
+      coldStartNotified = true;
+      showToast({
+        title: "Services Waking Up",
+        message: "Cold services take ~50s to start. Waiting before the next check.",
+        type: "info",
+      });
+    }
+    scheduleNodeHealthTimer(nodeKey, WAKE_DELAY_MS);
+    return;
+  }
+
+  if (canWake && ws.attempts >= MAX_WAKE_ATTEMPTS) {
+    ws.exhausted = true;
+    if (!unreachableNotified && typeof showToast === "function") {
+      unreachableNotified = true;
+      showToast({
+        title: "Live Service Unreachable",
+        message: "A live service isn't responding right now. Please try again later, or switch to Demo Mode to explore with simulated data.",
+        type: "warning",
+      });
+    }
+  }
+
+  ws.lastOnline = false;
+  ws.lastLatency = null;
+  ws.nextCheckAt = Date.now() + OFFLINE_POLL_INTERVAL_MS;
+  saveWakeState();
+  updateHealthUI(nodeKey, false, null, "offline");
+  scheduleNodeHealthTimer(nodeKey, OFFLINE_POLL_INTERVAL_MS);
+}
+
+async function checkServiceHealth(force = false) {
   if (STATE.isSimulatedMode) {
+    resetWakeState();
     updateHealthUI("coord", true, Math.floor(Math.random() * 4 + 2));
     updateHealthUI("inv", true, Math.floor(Math.random() * 3 + 2));
     updateHealthUI("pay", true, Math.floor(Math.random() * 5 + 3));
     return;
   }
 
-  try {
-    const [coordRes, invRes, payRes] = await Promise.all([
-      fetchWithTimeout(`${CONFIG.coordinatorUrl}/health/`, { skipAuth: true }, 2500),
-      fetchWithTimeout(`${CONFIG.inventoryUrl}/health/`, { skipAuth: true }, 2500),
-      fetchWithTimeout(`${CONFIG.paymentUrl}/health/`, { skipAuth: true }, 2500),
-    ]);
+  if (force) resetWakeState();
 
-    updateHealthUI("coord", coordRes.ok || coordRes.status === 200, coordRes.latency);
-    updateHealthUI("inv", invRes.ok || invRes.status === 200, invRes.latency);
-    updateHealthUI("pay", payRes.ok || payRes.status === 200, payRes.latency);
-  } catch (e) {
-    console.warn("Health check error:", e);
-  }
+  const now = Date.now();
+  const keysToFetch = [];
+
+  ["coord", "inv", "pay"].forEach((k) => {
+    const ws = WAKE_STATE[k];
+    if (ws.nextCheckAt && ws.nextCheckAt > now) {
+      if (ws.lastOnline) {
+        updateHealthUI(k, true, ws.lastLatency || 2);
+      } else if (!ws.exhausted && ws.attempts > 0) {
+        updateHealthUI(k, false, null, "warming");
+      } else {
+        updateHealthUI(k, false, null, "offline");
+      }
+      scheduleNodeHealthTimer(k, ws.nextCheckAt - now);
+      return;
+    }
+    if (!ws.timerId) {
+      keysToFetch.push(k);
+    }
+  });
+
+  if (keysToFetch.length === 0) return;
+  await Promise.all(keysToFetch.map((k) => checkSingleNodeHealth(k)));
 }
 
-function updateHealthUI(nodeKey, isOnline, latency) {
+function updateHealthUI(nodeKey, isOnline, latency, mode = "offline") {
   STATE.health[nodeKey].online = isOnline;
   STATE.health[nodeKey].latency = latency;
 
@@ -688,25 +852,10 @@ function updateHealthUI(nodeKey, isOnline, latency) {
     return;
   }
 
-  const inColdStart = (
-    !STATE.health[nodeKey].crashed &&
-    IS_REMOTE_BACKEND &&
-    !HAS_SEEN_ONLINE[nodeKey] &&
-    (Date.now() - APP_BOOT_TIME < COLD_START_WINDOW_MS)
-  );
-
-  if (inColdStart) {
+  if (mode === "warming" && !STATE.health[nodeKey].crashed) {
     elNode.className = "health-node warming";
     elLat.textContent = "WAKING UP";
     elLat.className = "node-latency text-warning";
-    if (!coldStartNotified && typeof showToast === "function") {
-      coldStartNotified = true;
-      showToast({
-        title: "Services Starting Up",
-        message: "Backend instances are waking from idle (typically 30–50s). Retrying automatically.",
-        type: "info",
-      });
-    }
   } else {
     elNode.className = "health-node offline";
     elLat.textContent = STATE.health[nodeKey].crashed ? "CRASHED" : "OFFLINE";
@@ -2044,7 +2193,7 @@ DOM.filterTabs.forEach(tab => {
 
 DOM.btnManualPoll.addEventListener("click", () => {
   CanvasEngine.init();
-  checkServiceHealth();
+  checkServiceHealth(true);
   fetchTransactionsFeed();
 });
 

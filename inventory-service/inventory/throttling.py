@@ -245,3 +245,17 @@ class ReleaseRateThrottle(UserActionRateThrottle):
 class ReleaseAnonRateThrottle(AnonIpRateThrottle):
     scope = "inventory_release_anon"
     fallback_scope = "inventory_anon"
+
+
+class HealthCheckRateThrottle(BaseInventoryThrottle):
+    """Enforces the frontend's 30s periodic health check rule (2/min) for browser callers."""
+    scope = "inventory_health"
+    rate = "2/min"
+
+    def get_cache_key(self, request, view):
+        if getattr(settings, "IS_TESTING", False):
+            return None
+        ident = _session_or_user_ident(request)
+        if ident == "anon" and not (request.META.get("HTTP_ORIGIN") or request.META.get("HTTP_REFERER")):
+            return None
+        return self.cache_format % {"scope": self.scope, "ident": ident}

@@ -1377,13 +1377,68 @@ function initEventListeners() {
    CATALOG LOADING & INITIAL RENDER
    ========================================================================== */
 
-const BOOKING_COLD_START_MS = 65000;
-const BOOKING_BOOT_TIME = Date.now();
-const IS_REMOTE_INVENTORY = !/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(CONFIG.inventoryUrl || "");
-let hasSeenInventoryOnline = false;
+const BOOKING_WAKE_DELAY_MS = 50000;
+const BOOKING_OFFLINE_POLL_MS = 60000;
+const BOOKING_MAX_WAKE_ATTEMPTS = 2;
+const BOOKING_WAKE_STORAGE_KEY = "dtc_booking_wake_v1";
+
+function loadBookingWakeState() {
+  try {
+    const raw = sessionStorage.getItem(BOOKING_WAKE_STORAGE_KEY);
+    if (!raw) return { attempts: 0, nextCheckAt: 0, exhausted: false };
+    const p = JSON.parse(raw);
+    return {
+      attempts: Number(p.attempts) || 0,
+      nextCheckAt: Number(p.nextCheckAt) || 0,
+      exhausted: Boolean(p.exhausted),
+    };
+  } catch (e) {
+    return { attempts: 0, nextCheckAt: 0, exhausted: false };
+  }
+}
+
+function saveBookingWakeState() {
+  try {
+    sessionStorage.setItem(BOOKING_WAKE_STORAGE_KEY, JSON.stringify(bookingWakeState));
+  } catch (e) {}
+}
+
+let bookingWakeState = loadBookingWakeState();
+let inventoryWakeTimer = null;
 let bookingColdStartNotified = false;
+let bookingUnreachableNotified = false;
+
+function scheduleBookingRetry(delayMs) {
+  if (inventoryWakeTimer) return;
+  inventoryWakeTimer = setTimeout(() => {
+    inventoryWakeTimer = null;
+    bookingWakeState.nextCheckAt = 0;
+    saveBookingWakeState();
+    loadCatalog(true);
+  }, Math.max(0, delayMs));
+}
 
 async function loadCatalog(isInitial = false) {
+  const now = Date.now();
+  if (isInitial && bookingWakeState.nextCheckAt && bookingWakeState.nextCheckAt > now) {
+    if (bookingWakeState.exhausted) {
+      if (DOM.healthText) DOM.healthText.textContent = "Inventory: Offline";
+      if (DOM.healthIndicator) {
+        const ind = DOM.healthIndicator.querySelector(".status-indicator");
+        if (ind) ind.style.background = "#ef4444";
+      }
+    } else if (bookingWakeState.attempts > 0) {
+      if (DOM.healthText) DOM.healthText.textContent = "Inventory: Waking Up";
+      if (DOM.healthIndicator) {
+        const ind = DOM.healthIndicator.querySelector(".status-indicator");
+        if (ind) ind.style.background = "#f59e0b";
+      }
+    }
+    finishEntryScreen();
+    scheduleBookingRetry(bookingWakeState.nextCheckAt - now);
+    return;
+  }
+
   try {
     // Single consolidated fetch: /events/ already includes event metadata AND all nested seats!
     const eventsRes = await fetchJson(`${CONFIG.inventoryUrl}/events/`);
@@ -1404,13 +1459,12 @@ async function loadCatalog(isInitial = false) {
     }
 
     if (!eventsRes.ok || !Array.isArray(eventsRes.data) || eventsRes.data.length === 0) {
-      const inColdStart = (
-        IS_REMOTE_INVENTORY &&
-        !hasSeenInventoryOnline &&
-        (Date.now() - BOOKING_BOOT_TIME < BOOKING_COLD_START_MS) &&
-        (!eventsRes.status || eventsRes.status >= 502)
-      );
-      if (inColdStart) {
+      const canWake = !eventsRes.status || eventsRes.status >= 502;
+
+      if (canWake && bookingWakeState.attempts < BOOKING_MAX_WAKE_ATTEMPTS) {
+        bookingWakeState.attempts += 1;
+        bookingWakeState.nextCheckAt = Date.now() + BOOKING_WAKE_DELAY_MS;
+        saveBookingWakeState();
         if (DOM.healthText) DOM.healthText.textContent = "Inventory: Waking Up";
         if (DOM.healthIndicator) {
           const ind = DOM.healthIndicator.querySelector(".status-indicator");
@@ -1419,26 +1473,46 @@ async function loadCatalog(isInitial = false) {
         if (!bookingColdStartNotified && typeof showToast === "function") {
           bookingColdStartNotified = true;
           showToast({
-            title: "Service Starting Up",
-            message: "Inventory service is waking from idle (~30–50s). Retrying automatically.",
+            title: "Service Waking Up",
+            message: "Inventory service takes ~50s to wake from idle. Waiting before the next check.",
             type: "info",
           });
         }
-      } else {
-        if (DOM.healthText) DOM.healthText.textContent = "Inventory: Offline";
-        if (DOM.healthIndicator) {
-          const ind = DOM.healthIndicator.querySelector(".status-indicator");
-          if (ind) ind.style.background = "#ef4444";
-        }
+        if (isInitial) finishEntryScreen();
+        scheduleBookingRetry(BOOKING_WAKE_DELAY_MS);
+        return;
       }
-      if (isInitial) {
-        finishEntryScreen();
-        setTimeout(() => loadCatalog(true), inColdStart ? 3000 : 1500);
+
+      if (canWake && bookingWakeState.attempts >= BOOKING_MAX_WAKE_ATTEMPTS) {
+        bookingWakeState.exhausted = true;
       }
+      bookingWakeState.nextCheckAt = Date.now() + BOOKING_OFFLINE_POLL_MS;
+      saveBookingWakeState();
+
+      if (DOM.healthText) DOM.healthText.textContent = "Inventory: Offline";
+      if (DOM.healthIndicator) {
+        const ind = DOM.healthIndicator.querySelector(".status-indicator");
+        if (ind) ind.style.background = "#ef4444";
+      }
+      if (canWake && bookingWakeState.exhausted && !bookingUnreachableNotified && typeof showToast === "function") {
+        bookingUnreachableNotified = true;
+        showToast({
+          title: "Live Service Unreachable",
+          message: "The live Inventory service isn't responding right now. Please try again later, or use Demo Mode on the main console to explore with simulated data.",
+          type: "warning",
+        });
+      }
+      if (isInitial) finishEntryScreen();
+      scheduleBookingRetry(BOOKING_OFFLINE_POLL_MS);
       return;
     }
 
-    hasSeenInventoryOnline = true;
+    if (inventoryWakeTimer) {
+      clearTimeout(inventoryWakeTimer);
+      inventoryWakeTimer = null;
+    }
+    bookingWakeState = { attempts: 0, nextCheckAt: 0, exhausted: false };
+    saveBookingWakeState();
     if (DOM.healthText) DOM.healthText.textContent = "Inventory: Online";
     if (DOM.healthIndicator) {
       const ind = DOM.healthIndicator.querySelector(".status-indicator");

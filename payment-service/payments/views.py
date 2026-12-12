@@ -10,8 +10,9 @@ from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
 from django.utils import timezone
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, throttle_classes
 from rest_framework.response import Response
+from rest_framework.throttling import SimpleRateThrottle
 
 from .middleware import set_correlation_id
 from .models import Payment
@@ -52,7 +53,29 @@ def _get_max_amount():
 MAX_PAYMENT_AMOUNT = _get_max_amount()
 
 
+class HealthCheckRateThrottle(SimpleRateThrottle):
+    """Enforces the frontend's 30s periodic health check rule (2/min) for browser callers."""
+    scope = "payment_health"
+    rate = "2/min"
+
+    def get_cache_key(self, request, view):
+        if getattr(settings, "IS_TESTING", False):
+            return None
+        uid = request.META.get("HTTP_X_USER_ID")
+        sid = request.META.get("HTTP_X_BOOKING_SESSION") or request.COOKIES.get("dtc_session")
+        if uid:
+            ident = f"user_{str(uid).strip()}"
+        elif sid:
+            ident = f"sess_{str(sid).strip()[:32]}"
+        elif request.META.get("HTTP_ORIGIN") or request.META.get("HTTP_REFERER"):
+            ident = "anon"
+        else:
+            return None
+        return self.cache_format % {"scope": self.scope, "ident": ident}
+
+
 @api_view(["GET"])
+@throttle_classes([HealthCheckRateThrottle])
 def health_check(request):
     """Public health probe for service liveness."""
     return Response({"status": "healthy", "service": "payment"})
