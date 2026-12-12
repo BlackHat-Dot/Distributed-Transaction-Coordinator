@@ -143,6 +143,19 @@
       (parseInt(INK.slice(5, 7), 16) || 10) / 255
     ];
 
+    var isLowPowerDevice = (
+      (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
+      (navigator.deviceMemory && navigator.deviceMemory <= 4) ||
+      (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
+      (navigator.connection && navigator.connection.saveData)
+    );
+
+    if (isLowPowerDevice) {
+      fallback2D(cv, WORD, "#f1e9dc", IVORY, tp, low, true);
+      fx.classList.add("fx-ready");
+      return;
+    }
+
     // Try WebGL2 first, then WebGL1
     var gl = cv.getContext("webgl2", { alpha: false, depth: false, antialias: false, preserveDrawingBuffer: false }) ||
              cv.getContext("webgl", { alpha: false, depth: false, antialias: false, preserveDrawingBuffer: false }) ||
@@ -559,12 +572,7 @@
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, revealCanvas);
 
-    var isLowPowerDevice = (
-      (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
-      (navigator.deviceMemory && navigator.deviceMemory <= 4)
-    );
-
-    // Mask layer matching once.mp4 3D text geometry (crisp vector SVG, lighter PNG on low-power devices)
+    // Mask layer matching once.mp4 3D text geometry (crisp vector SVG)
     var maskImg = new Image();
     var maskReady = false;
     maskImg.onload = function () {
@@ -576,7 +584,7 @@
         maskImg.src = "once_mask.png";
       }
     };
-    maskImg.src = isLowPowerDevice ? "once_mask.png" : "once_mask.svg";
+    maskImg.src = "once_mask.svg";
     if (maskImg.complete && maskImg.naturalWidth) {
       maskReady = true;
     }
@@ -588,7 +596,7 @@
       var r = fx.getBoundingClientRect();
       W = Math.max(10, Math.round(r.width));
       H = Math.max(10, Math.round(r.height));
-      dpr = isLowPowerDevice ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
 
       cv.width = Math.round(W * dpr);
       cv.height = Math.round(H * dpr);
@@ -869,8 +877,8 @@
     fx.classList.add("fx-ready");
   }
 
-  // Graceful 2D fallback for devices with no WebGL
-  function fallback2D(cv, word, ink, ivory, tp, low) {
+  // Graceful 2D fallback for devices with no WebGL or low-power devices
+  function fallback2D(cv, word, ink, ivory, tp, low, isLowPower) {
     var ctx = cv.getContext("2d");
     if (!ctx) return;
     var mask = new Image();
@@ -884,7 +892,7 @@
         mask.src = "once_mask.png";
       }
     };
-    mask.src = "once_mask.svg";
+    mask.src = isLowPower ? "once_mask.png" : "once_mask.svg";
     if (mask.complete && mask.naturalWidth) {
       maskLoaded = true;
     }
@@ -892,7 +900,7 @@
     function draw() {
       var r = cv.parentElement.getBoundingClientRect();
       var w = Math.round(r.width), h = Math.round(r.height);
-      var dpr = window.devicePixelRatio || 1;
+      var dpr = isLowPower ? 1 : Math.min(window.devicePixelRatio || 1, 2);
       cv.width = Math.round(w * dpr);
       cv.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

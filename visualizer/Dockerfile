@@ -1,9 +1,9 @@
-FROM python:3.13-slim
+FROM nginx:alpine
 
-WORKDIR /app
+COPY nginx.conf /etc/nginx/templates/default.conf.template
+COPY . /usr/share/nginx/html
 
-COPY . .
-
+ENV PORT=3000
 EXPOSE 3000
 
-CMD ["sh", "-c", "python -m http.server ${PORT:-3000}"]
+CMD ["sh", "-c", "envsubst '${PORT}' < /etc/nginx/templates/default.conf.template > /etc/nginx/conf.d/default.conf && exec nginx -g 'daemon off;'"]
