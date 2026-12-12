@@ -641,18 +641,15 @@ function extractDetailedErrorMessage(res, defaultMsg = "Operation failed") {
   return defaultMsg;
 }
 
-const ONLINE_POLL_INTERVAL_MS = 30000;
-const WAKE_DELAY_MS = 50000;
-const OFFLINE_POLL_INTERVAL_MS = 60000;
-const MAX_WAKE_ATTEMPTS = 2;
+const HEALTH_POLL_INTERVAL_MS = 60000;
 const WAKE_STORAGE_KEY = "dtc_wake_state_v1";
 const HAS_SEEN_ONLINE = { coord: false, inv: false, pay: false };
 
 function loadWakeState() {
   const fresh = () => ({
-    coord: { attempts: 0, nextCheckAt: 0, timerId: null, exhausted: false, lastOnline: null, lastLatency: null },
-    inv: { attempts: 0, nextCheckAt: 0, timerId: null, exhausted: false, lastOnline: null, lastLatency: null },
-    pay: { attempts: 0, nextCheckAt: 0, timerId: null, exhausted: false, lastOnline: null, lastLatency: null },
+    coord: { failCount: 0, nextCheckAt: 0, timerId: null, lastOnline: null, lastLatency: null },
+    inv: { failCount: 0, nextCheckAt: 0, timerId: null, lastOnline: null, lastLatency: null },
+    pay: { failCount: 0, nextCheckAt: 0, timerId: null, lastOnline: null, lastLatency: null },
   });
   try {
     const raw = sessionStorage.getItem(WAKE_STORAGE_KEY);
@@ -661,9 +658,8 @@ function loadWakeState() {
     const out = fresh();
     ["coord", "inv", "pay"].forEach((k) => {
       if (parsed[k]) {
-        out[k].attempts = Number(parsed[k].attempts) || 0;
+        out[k].failCount = Number(parsed[k].failCount) || 0;
         out[k].nextCheckAt = Number(parsed[k].nextCheckAt) || 0;
-        out[k].exhausted = Boolean(parsed[k].exhausted);
         out[k].lastOnline = parsed[k].lastOnline === undefined ? null : parsed[k].lastOnline;
         out[k].lastLatency = parsed[k].lastLatency === undefined ? null : parsed[k].lastLatency;
       }
@@ -680,9 +676,8 @@ function saveWakeState() {
     ["coord", "inv", "pay"].forEach((k) => {
       const ws = WAKE_STATE[k];
       data[k] = {
-        attempts: ws.attempts,
+        failCount: ws.failCount,
         nextCheckAt: ws.nextCheckAt,
-        exhausted: ws.exhausted,
         lastOnline: ws.lastOnline,
         lastLatency: ws.lastLatency,
       };
@@ -698,7 +693,7 @@ let unreachableNotified = false;
 function resetWakeState() {
   Object.keys(WAKE_STATE).forEach((k) => {
     if (WAKE_STATE[k].timerId) clearTimeout(WAKE_STATE[k].timerId);
-    WAKE_STATE[k] = { attempts: 0, nextCheckAt: 0, timerId: null, exhausted: false, lastOnline: null, lastLatency: null };
+    WAKE_STATE[k] = { failCount: 0, nextCheckAt: 0, timerId: null, lastOnline: null, lastLatency: null };
   });
   coldStartNotified = false;
   unreachableNotified = false;
@@ -728,10 +723,10 @@ async function checkSingleNodeHealth(nodeKey) {
     const res = await fetchWithTimeout(NODE_ENDPOINTS[nodeKey](), { skipAuth: true }, 3500);
     if (res.status === 429) {
       const ws = WAKE_STATE[nodeKey];
-      ws.nextCheckAt = Date.now() + ONLINE_POLL_INTERVAL_MS;
+      ws.nextCheckAt = Date.now() + HEALTH_POLL_INTERVAL_MS;
       saveWakeState();
-      updateHealthUI(nodeKey, ws.lastOnline !== false, ws.lastLatency || 2, ws.lastOnline === false ? "offline" : "online");
-      scheduleNodeHealthTimer(nodeKey, ONLINE_POLL_INTERVAL_MS);
+      updateHealthUI(nodeKey, ws.lastOnline !== false, ws.lastLatency || 2, ws.lastOnline === false ? (ws.failCount === 1 ? "warming" : "offline") : "online");
+      scheduleNodeHealthTimer(nodeKey, HEALTH_POLL_INTERVAL_MS);
       return;
     }
     handleHealthResult(nodeKey, res.ok || res.status === 200, res.latency, res.status);
@@ -744,46 +739,39 @@ function handleHealthResult(nodeKey, isOnline, latency, statusCode) {
   const ws = WAKE_STATE[nodeKey];
   if (isOnline && !STATE.health[nodeKey].crashed) {
     if (ws.timerId) clearTimeout(ws.timerId);
-    ws.attempts = 0;
-    ws.exhausted = false;
+    ws.failCount = 0;
     ws.lastOnline = true;
     ws.lastLatency = latency || 2;
-    ws.nextCheckAt = Date.now() + ONLINE_POLL_INTERVAL_MS;
+    ws.nextCheckAt = Date.now() + HEALTH_POLL_INTERVAL_MS;
     ws.timerId = null;
     saveWakeState();
     HAS_SEEN_ONLINE[nodeKey] = true;
     updateHealthUI(nodeKey, true, latency);
-    scheduleNodeHealthTimer(nodeKey, ONLINE_POLL_INTERVAL_MS);
+    scheduleNodeHealthTimer(nodeKey, HEALTH_POLL_INTERVAL_MS);
     return;
   }
 
-  const canWake = (
-    !STATE.health[nodeKey].crashed &&
-    (!statusCode || statusCode >= 502)
-  );
+  ws.failCount += 1;
+  ws.lastOnline = false;
+  ws.lastLatency = null;
+  ws.nextCheckAt = Date.now() + HEALTH_POLL_INTERVAL_MS;
+  saveWakeState();
 
-  if (canWake && ws.attempts < MAX_WAKE_ATTEMPTS) {
-    ws.attempts += 1;
-    ws.lastOnline = false;
-    ws.lastLatency = null;
-    ws.nextCheckAt = Date.now() + WAKE_DELAY_MS;
-    saveWakeState();
+  const canWake = !STATE.health[nodeKey].crashed && (!statusCode || statusCode >= 502);
+
+  if (canWake && ws.failCount === 1) {
     updateHealthUI(nodeKey, false, null, "warming");
     if (!coldStartNotified && typeof showToast === "function") {
       coldStartNotified = true;
       showToast({
         title: "Services Waking Up",
-        message: "Cold services take ~50s to start. Waiting before the next check.",
+        message: "Cold services take ~50s to start. Rechecking in 1 minute.",
         type: "info",
       });
     }
-    scheduleNodeHealthTimer(nodeKey, WAKE_DELAY_MS);
-    return;
-  }
-
-  if (canWake && ws.attempts >= MAX_WAKE_ATTEMPTS) {
-    ws.exhausted = true;
-    if (!unreachableNotified && typeof showToast === "function") {
+  } else {
+    updateHealthUI(nodeKey, false, null, "offline");
+    if (canWake && ws.failCount >= 2 && !unreachableNotified && typeof showToast === "function") {
       unreachableNotified = true;
       showToast({
         title: "Live Service Unreachable",
@@ -793,12 +781,7 @@ function handleHealthResult(nodeKey, isOnline, latency, statusCode) {
     }
   }
 
-  ws.lastOnline = false;
-  ws.lastLatency = null;
-  ws.nextCheckAt = Date.now() + OFFLINE_POLL_INTERVAL_MS;
-  saveWakeState();
-  updateHealthUI(nodeKey, false, null, "offline");
-  scheduleNodeHealthTimer(nodeKey, OFFLINE_POLL_INTERVAL_MS);
+  scheduleNodeHealthTimer(nodeKey, HEALTH_POLL_INTERVAL_MS);
 }
 
 async function checkServiceHealth(force = false) {
@@ -820,7 +803,7 @@ async function checkServiceHealth(force = false) {
     if (ws.nextCheckAt && ws.nextCheckAt > now) {
       if (ws.lastOnline) {
         updateHealthUI(k, true, ws.lastLatency || 2);
-      } else if (!ws.exhausted && ws.attempts > 0) {
+      } else if (ws.failCount === 1) {
         updateHealthUI(k, false, null, "warming");
       } else {
         updateHealthUI(k, false, null, "offline");
@@ -1440,7 +1423,7 @@ function getStatusBadgeClass(status) {
 
 
 function isUserAuthenticated() {
-  return isLocal || Boolean(localStorage.getItem("dtc_auth_token"));
+  return Boolean(localStorage.getItem("dtc_auth_token"));
 }
 
 function checkLiveAuthGate(actionName = "execute live distributed scenarios") {
@@ -2266,8 +2249,39 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+const RECOVERY_POLL_INTERVAL_MS = 70000;
+const RECOVERY_STORAGE_KEY = "dtc_recovery_state_v1";
+let recoveryPollTimer = null;
+
+function loadRecoveryState() {
+  try {
+    const raw = sessionStorage.getItem(RECOVERY_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveRecoveryState(patch) {
+  try {
+    const prev = loadRecoveryState();
+    sessionStorage.setItem(RECOVERY_STORAGE_KEY, JSON.stringify({ ...prev, ...patch }));
+  } catch (e) {}
+}
+
+function scheduleRecoveryPoll(delayMs) {
+  if (recoveryPollTimer) return;
+  recoveryPollTimer = setTimeout(async () => {
+    recoveryPollTimer = null;
+    await fetchRecoveryStatus();
+    scheduleRecoveryPoll(RECOVERY_POLL_INTERVAL_MS);
+  }, Math.max(0, delayMs));
+}
+
 async function fetchRecoveryStatus() {
   if (STATE.isSimulatedMode) return;
+  const now = Date.now();
+  saveRecoveryState({ nextCheckAt: now + RECOVERY_POLL_INTERVAL_MS, savedAt: now });
   try {
     const res = await fetchWithTimeout(`${CONFIG.coordinatorUrl}/recovery/status/`, {
       method: "GET",
@@ -2275,9 +2289,12 @@ async function fetchRecoveryStatus() {
     }, 4000);
     if (res.ok && res.data && typeof res.data.seconds_until_next_run === "number") {
       STATE.sweepCountdown = res.data.seconds_until_next_run;
+      const updates = { sweepCountdown: STATE.sweepCountdown, savedAt: Date.now() };
       if (res.data.last_run_timestamp) {
         STATE.recoveryLastRunTimestamp = res.data.last_run_timestamp;
+        updates.lastRunTimestamp = res.data.last_run_timestamp;
       }
+      saveRecoveryState(updates);
     }
   } catch (e) {
     // Graceful fallback to epoch wall-clock calculation
@@ -2285,8 +2302,22 @@ async function fetchRecoveryStatus() {
 }
 
 function startRecoveryCountdown() {
-  // Synchronize with server recovery status immediately on boot
-  fetchRecoveryStatus();
+  const saved = loadRecoveryState();
+  const now = Date.now();
+  if (saved.nextCheckAt && saved.nextCheckAt > now) {
+    if (typeof saved.sweepCountdown === "number" && saved.savedAt) {
+      const elapsedSec = Math.floor((now - saved.savedAt) / 1000);
+      const remaining = saved.sweepCountdown - elapsedSec;
+      STATE.sweepCountdown = remaining > 0 ? remaining : 90;
+    }
+    if (saved.lastRunTimestamp) {
+      STATE.recoveryLastRunTimestamp = saved.lastRunTimestamp;
+    }
+    scheduleRecoveryPoll(saved.nextCheckAt - now);
+  } else {
+    fetchRecoveryStatus();
+    scheduleRecoveryPoll(RECOVERY_POLL_INTERVAL_MS);
+  }
 
   setInterval(async () => {
     STATE.sweepCountdown--;
