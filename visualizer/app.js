@@ -631,9 +631,24 @@ function extractDetailedErrorMessage(res, defaultMsg = "Operation failed") {
     if (res.data.error) return `${res.data.error}`;
     if (res.data.detail) return `${res.data.detail}`;
   }
-  if (res.error) return `Network Error: ${res.error}`;
+  if (res.error) {
+    if (
+      IS_REMOTE_BACKEND &&
+      (Date.now() - APP_BOOT_TIME < COLD_START_WINDOW_MS) &&
+      (!HAS_SEEN_ONLINE.coord || !HAS_SEEN_ONLINE.inv || !HAS_SEEN_ONLINE.pay)
+    ) {
+      return "Backend services are starting up (~30–50s on cold boot). Please retry in a moment.";
+    }
+    return `Network Error: ${res.error}`;
+  }
   return defaultMsg;
 }
+
+const COLD_START_WINDOW_MS = 65000;
+const APP_BOOT_TIME = Date.now();
+const IS_REMOTE_BACKEND = !/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(CONFIG.coordinatorUrl || "");
+const HAS_SEEN_ONLINE = { coord: false, inv: false, pay: false };
+let coldStartNotified = false;
 
 async function checkServiceHealth() {
   if (STATE.isSimulatedMode) {
@@ -666,9 +681,32 @@ function updateHealthUI(nodeKey, isOnline, latency) {
   const elLat = nodeKey === "coord" ? DOM.latCoord : nodeKey === "inv" ? DOM.latInv : DOM.latPay;
 
   if (isOnline && !STATE.health[nodeKey].crashed) {
+    HAS_SEEN_ONLINE[nodeKey] = true;
     elNode.className = "health-node online";
     elLat.textContent = `${latency || 2} ms`;
     elLat.className = "node-latency text-success";
+    return;
+  }
+
+  const inColdStart = (
+    !STATE.health[nodeKey].crashed &&
+    IS_REMOTE_BACKEND &&
+    !HAS_SEEN_ONLINE[nodeKey] &&
+    (Date.now() - APP_BOOT_TIME < COLD_START_WINDOW_MS)
+  );
+
+  if (inColdStart) {
+    elNode.className = "health-node warming";
+    elLat.textContent = "WAKING UP";
+    elLat.className = "node-latency text-warning";
+    if (!coldStartNotified && typeof showToast === "function") {
+      coldStartNotified = true;
+      showToast({
+        title: "Services Starting Up",
+        message: "Backend instances are waking from idle (typically 30–50s). Retrying automatically.",
+        type: "info",
+      });
+    }
   } else {
     elNode.className = "health-node offline";
     elLat.textContent = STATE.health[nodeKey].crashed ? "CRASHED" : "OFFLINE";

@@ -557,6 +557,12 @@ button, input, select, textarea {
   animation: pulse-alarm 1s infinite;
 }
 
+.health-node.warming .pulse-dot {
+  background: var(--accent-amber);
+  box-shadow: 0 0 6px rgba(245, 158, 11, 0.55);
+  animation: pulse-online 1.8s infinite;
+}
+
 @keyframes pulse-online {
   0% { transform: scale(0.95); opacity: 0.8; }
   50% { transform: scale(1.15); opacity: 1; }

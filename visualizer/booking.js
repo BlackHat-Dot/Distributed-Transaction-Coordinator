@@ -1377,6 +1377,12 @@ function initEventListeners() {
    CATALOG LOADING & INITIAL RENDER
    ========================================================================== */
 
+const BOOKING_COLD_START_MS = 65000;
+const BOOKING_BOOT_TIME = Date.now();
+const IS_REMOTE_INVENTORY = !/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(CONFIG.inventoryUrl || "");
+let hasSeenInventoryOnline = false;
+let bookingColdStartNotified = false;
+
 async function loadCatalog(isInitial = false) {
   try {
     // Single consolidated fetch: /events/ already includes event metadata AND all nested seats!
@@ -1398,18 +1404,41 @@ async function loadCatalog(isInitial = false) {
     }
 
     if (!eventsRes.ok || !Array.isArray(eventsRes.data) || eventsRes.data.length === 0) {
-      if (DOM.healthText) DOM.healthText.textContent = "Inventory: Offline";
-      if (DOM.healthIndicator) {
-        const ind = DOM.healthIndicator.querySelector(".status-indicator");
-        if (ind) ind.style.background = "#ef4444";
+      const inColdStart = (
+        IS_REMOTE_INVENTORY &&
+        !hasSeenInventoryOnline &&
+        (Date.now() - BOOKING_BOOT_TIME < BOOKING_COLD_START_MS) &&
+        (!eventsRes.status || eventsRes.status >= 502)
+      );
+      if (inColdStart) {
+        if (DOM.healthText) DOM.healthText.textContent = "Inventory: Waking Up";
+        if (DOM.healthIndicator) {
+          const ind = DOM.healthIndicator.querySelector(".status-indicator");
+          if (ind) ind.style.background = "#f59e0b";
+        }
+        if (!bookingColdStartNotified && typeof showToast === "function") {
+          bookingColdStartNotified = true;
+          showToast({
+            title: "Service Starting Up",
+            message: "Inventory service is waking from idle (~30–50s). Retrying automatically.",
+            type: "info",
+          });
+        }
+      } else {
+        if (DOM.healthText) DOM.healthText.textContent = "Inventory: Offline";
+        if (DOM.healthIndicator) {
+          const ind = DOM.healthIndicator.querySelector(".status-indicator");
+          if (ind) ind.style.background = "#ef4444";
+        }
       }
       if (isInitial) {
         finishEntryScreen();
-        setTimeout(() => loadCatalog(true), 1500);
+        setTimeout(() => loadCatalog(true), inColdStart ? 3000 : 1500);
       }
       return;
     }
 
+    hasSeenInventoryOnline = true;
     if (DOM.healthText) DOM.healthText.textContent = "Inventory: Online";
     if (DOM.healthIndicator) {
       const ind = DOM.healthIndicator.querySelector(".status-indicator");
