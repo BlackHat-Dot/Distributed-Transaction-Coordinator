@@ -27,3 +27,4 @@ docs/
 .pytest_cache/
 .ruff_cache/
 python_packages/
+SECURITY-REVIEW.md
