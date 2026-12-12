@@ -740,9 +740,9 @@ async function handleSendOtp() {
       const resolvedEmail = (res.data && res.data.user_email) || email;
 
       if (isLocal && res.data.otp) {
-        // LOCAL DEVELOPMENT ONLY: Display badge & auto-fill code
+        // LOCAL DEVELOPMENT ONLY: Auto-fill code without cluttering the modal
         if (DOM.authTargetEmail) {
-          DOM.authTargetEmail.innerHTML = `${resolvedEmail}<br><span style="display:inline-block;margin-top:8px;padding:6px 12px;background:rgba(56,189,248,0.15);border:1px dashed #38bdf8;border-radius:6px;font-size:0.95rem;color:#38bdf8;font-weight:600;">Local Dev OTP: <strong style="letter-spacing:3px;font-size:1.15rem;color:#ffffff;text-shadow:0 0 8px #38bdf8;">${res.data.otp}</strong> <span style="font-size:0.8rem;color:#a5f3fc;">(Infinite Resend Mode)</span></span>`;
+          DOM.authTargetEmail.textContent = resolvedEmail;
         }
         if (DOM.authOtpInput) {
           DOM.authOtpInput.value = res.data.otp;

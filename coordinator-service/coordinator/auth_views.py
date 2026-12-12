@@ -452,38 +452,16 @@ def _is_admin_email(email):
 
 # verified
 class RequesterIdentity(tuple):
-    """
-    Caller identity 3-tuple (is_authenticated, user_id, is_staff) with .user_email.
-    Fully compatible with 3-tuple unpacking, pickle serialization, and caching.
-    """
+    """Caller identity 3-tuple (is_authenticated, user_id, is_staff) with .user_email."""
 
     def __new__(cls, is_authenticated, user_id=None, is_staff=False, user_email=None):
-        # Support reconstitution from single sequence tuple (pickle/cache unpacking)
-        if isinstance(is_authenticated, tuple) and user_id is None:
-            seq = is_authenticated
-            is_authenticated = seq[0] if len(seq) > 0 else False
-            user_id = seq[1] if len(seq) > 1 else None
-            is_staff = seq[2] if len(seq) > 2 else False
-
-        auth_bool = bool(is_authenticated)
-        staff_bool = bool(is_staff)
-
-        instance = super().__new__(cls, (auth_bool, user_id, staff_bool))
-        instance.is_authenticated = auth_bool
-        instance.user_id = user_id
-        instance.is_staff = staff_bool
+        instance = super().__new__(cls, (bool(is_authenticated), user_id, bool(is_staff)))
+        instance.is_authenticated, instance.user_id, instance.is_staff = instance
         instance.user_email = user_email
         return instance
 
     def __reduce__(self):
-        """Preserve all tuple elements and user_email across pickle / cache round-trips."""
         return (self.__class__, (self.is_authenticated, self.user_id, self.is_staff, self.user_email))
-
-    def __repr__(self):
-        return (
-            f"RequesterIdentity(is_authenticated={self.is_authenticated!r}, "
-            f"user_id={self.user_id!r}, is_staff={self.is_staff!r}, user_email={self.user_email!r})"
-        )
 
 # verified
 def _get_caller(request):
