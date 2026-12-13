@@ -372,7 +372,7 @@ class InventoryThrottlingUnitTests(SimpleTestCase):
         self.assertEqual(ctx.exception.detail.get("code"), "INVALID_SESSION")
 
     def test_anon_throttle_falls_back_to_ip_when_no_session(self):
-        """Anonymous throttle falls back to IP address only when no session header or cookie is present."""
+        """Anonymous throttle uses 'anon' (no IP) when no session header or cookie is present."""
         request = self.factory.post(
             "/seats/release/",
             {"transaction_id": "tx_123"},
@@ -380,8 +380,8 @@ class InventoryThrottlingUnitTests(SimpleTestCase):
         )
         throttle = AnonIpRateThrottle()
         key = throttle.get_cache_key(request, None)
-        self.assertIn("ip_", key)
-        self.assertIn("192.168.1.100", key)
+        self.assertEqual(key, "throttle_inventory_anon_anon")
+        self.assertNotIn("192.168.1.100", key)
 
     def test_anon_throttle_bypasses_authenticated_jwt_users(self):
         """Anon throttle returns None for authenticated users so UserActionRateThrottle handles them."""
@@ -406,11 +406,11 @@ class InventoryThrottlingUnitTests(SimpleTestCase):
         key_session = throttle.get_cache_key(req_with_session, None)
         self.assertIn("session_sess_chk_789", key_session)
 
-        # Without session ID (IP fallback)
+        # Without session ID (falls back to 'anon', no IP)
         req_without_session = self.factory.get("/seats/check/", REMOTE_ADDR="10.0.0.5")
-        key_ip = throttle.get_cache_key(req_without_session, None)
-        self.assertIn("ip_", key_ip)
-        self.assertIn("10.0.0.5", key_ip)
+        key_anon = throttle.get_cache_key(req_without_session, None)
+        self.assertEqual(key_anon, "throttle_inventory_check_anon")
+        self.assertNotIn("10.0.0.5", key_anon)
 
     def test_user_action_throttle_ignores_untrusted_client_payload(self):
         """UserActionRateThrottle rejects unverified request.data user_id and only trusts JWT."""
